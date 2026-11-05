@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import javax.xml.XMLConstants;
 import javax.xml.namespace.NamespaceContext;
 import javax.xml.namespace.QName;
@@ -87,9 +88,69 @@ public final class CatalogueXmlProcessor {
                     new BigDecimal(childText(product, "price")),
                     optionalDecimal(product, "discountedPrice"),
                     product.getAttribute("currency"),
-                    Integer.parseInt(childText(product, "stock"))));
+                    Integer.parseInt(childText(product, "stock")),
+                    childText(product, "description"),
+                    childText(product, "url")));
         }
         return List.copyOf(matches);
+    }
+
+    /** Finds catalogue products by safe XPath variables; query text is never compiled as XPath. */
+    public List<ProductMatch> findProductsByKeywords(InputStream xml, List<String> keywords, int limit)
+            throws IOException, SAXException, ParserConfigurationException,
+            XPathExpressionException, XPathFactoryConfigurationException {
+        if (limit < 1 || limit > 20) {
+            throw new IllegalArgumentException("Product search limit must be between 1 and 20");
+        }
+        List<String> terms = keywords == null ? List.of() : keywords.stream()
+                .map(value -> value == null ? "" : value.strip().toLowerCase(Locale.ROOT))
+                .filter(value -> value.matches("[\\p{L}\\p{N}]{2,40}"))
+                .distinct().limit(8).toList();
+        if (terms.isEmpty()) return List.of();
+
+        byte[] bytes = XmlSecurity.readBounded(xml);
+        XmlSecurity.validate(schema, bytes);
+        Document document = XmlSecurity.parseDocument(bytes);
+        String uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        String lowercase = "abcdefghijklmnopqrstuvwxyz";
+        String searchable = "translate(concat(cat:name, ' ', cat:category, ' ', cat:description), $upper, $lower)";
+        String predicates = terms.stream().map(term -> "contains(" + searchable + ", $" + termVariable(terms.indexOf(term)) + ")")
+                .collect(java.util.stream.Collectors.joining(" or "));
+        Map<QName, Object> variables = new HashMap<>();
+        variables.put(new QName("upper"), uppercase);
+        variables.put(new QName("lower"), lowercase);
+        for (int index = 0; index < terms.size(); index++) {
+            variables.put(new QName(termVariable(index)), terms.get(index));
+        }
+        XPathFactory xpathFactory = XPathFactory.newDefaultInstance();
+        xpathFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        XPath xpath = xpathFactory.newXPath();
+        xpath.setNamespaceContext(new CatalogueNamespaceContext());
+        xpath.setXPathVariableResolver(variables::get);
+        NodeList nodes = (NodeList) xpath.compile("/cat:catalogue/cat:product[" + predicates + "]")
+                .evaluate(document, XPathConstants.NODESET);
+        List<ProductMatch> matches = new ArrayList<>(nodes.getLength());
+        for (int index = 0; index < nodes.getLength(); index++) {
+            Element product = (Element) nodes.item(index);
+            matches.add(new ProductMatch(product.getAttribute("id"), childText(product, "name"),
+                    childText(product, "category"), new BigDecimal(childText(product, "price")),
+                    optionalDecimal(product, "discountedPrice"), product.getAttribute("currency"),
+                    Integer.parseInt(childText(product, "stock")), childText(product, "description"),
+                    childText(product, "url")));
+        }
+        return matches.stream().sorted((left, right) -> Integer.compare(
+                keywordScore(right, terms), keywordScore(left, terms))).limit(limit).toList();
+    }
+
+    private static String termVariable(int index) {
+        return "term" + index;
+    }
+
+    private static int keywordScore(ProductMatch product, List<String> terms) {
+        String desc = product.description() == null ? "" : product.description();
+        String content = (product.name() + " " + product.category() + " " + desc)
+                .toLowerCase(Locale.ROOT);
+        return (int) terms.stream().filter(content::contains).count();
     }
 
     private static String childText(Element parent, String localName) {

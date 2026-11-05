@@ -251,6 +251,56 @@ public class MetaConnectionRepository {
         jdbc.update("UPDATE meta_webhook_events SET reply_claimed_at = NULL WHERE id = ? AND reply_sent_at IS NULL", eventId);
     }
 
+    public List<MetaWebhookEvent> findEventsByTenant(UUID tenantId, int limit) {
+        int boundedLimit = Math.max(1, Math.min(100, limit));
+        return jdbc.query("""
+                SELECT id, tenant_id, external_page_id, external_event_key, external_item_id,
+                    sender_id, event_type, body_text, canonical_xml, occurred_at,
+                    reply_window_expires_at, received_at
+                FROM meta_webhook_events
+                WHERE tenant_id = ?
+                ORDER BY occurred_at DESC
+                LIMIT ?
+                """, (rs, rowNum) -> new MetaWebhookEvent(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("tenant_id", UUID.class),
+                        rs.getString("external_page_id"),
+                        rs.getString("external_event_key"),
+                        rs.getString("external_item_id"),
+                        rs.getString("sender_id"),
+                        rs.getString("event_type"),
+                        rs.getString("body_text"),
+                        rs.getString("canonical_xml"),
+                        toInstant(rs.getTimestamp("occurred_at")),
+                        toInstant(rs.getTimestamp("reply_window_expires_at")),
+                        toInstant(rs.getTimestamp("received_at"))),
+                tenantId, boundedLimit);
+    }
+
+    public MetaWebhookEvent findEventById(UUID tenantId, UUID eventId) {
+        List<MetaWebhookEvent> list = jdbc.query("""
+                SELECT id, tenant_id, external_page_id, external_event_key, external_item_id,
+                    sender_id, event_type, body_text, canonical_xml, occurred_at,
+                    reply_window_expires_at, received_at
+                FROM meta_webhook_events
+                WHERE tenant_id = ? AND id = ?
+                """, (rs, rowNum) -> new MetaWebhookEvent(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("tenant_id", UUID.class),
+                        rs.getString("external_page_id"),
+                        rs.getString("external_event_key"),
+                        rs.getString("external_item_id"),
+                        rs.getString("sender_id"),
+                        rs.getString("event_type"),
+                        rs.getString("body_text"),
+                        rs.getString("canonical_xml"),
+                        toInstant(rs.getTimestamp("occurred_at")),
+                        toInstant(rs.getTimestamp("reply_window_expires_at")),
+                        toInstant(rs.getTimestamp("received_at"))),
+                tenantId, eventId);
+        return list.isEmpty() ? null : list.getFirst();
+    }
+
     private static Timestamp timestamp(Instant instant) {
         return instant == null ? null : Timestamp.from(instant);
     }

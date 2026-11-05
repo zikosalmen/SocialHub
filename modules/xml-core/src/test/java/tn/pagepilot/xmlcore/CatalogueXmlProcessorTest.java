@@ -42,6 +42,20 @@ class CatalogueXmlProcessorTest {
     }
 
     @Test
+    void findsProductsByKeywordsWithSafeXPath() throws Exception {
+        List<ProductMatch> matches;
+        try (InputStream xml = resource("/examples/catalogue-valid.xml")) {
+            matches = processor.findProductsByKeywords(xml, List.of("pain", "dattes"), 5);
+        }
+        assertEquals(2, matches.size());
+
+        try (InputStream xml = resource("/examples/catalogue-valid.xml")) {
+            matches = processor.findProductsByKeywords(xml, List.of("introuvable"), 5);
+        }
+        assertTrue(matches.isEmpty());
+    }
+
+    @Test
     void rejectsDoctypeAndExternalEntities() {
         String xxe = """
                 <?xml version="1.0"?>

@@ -7,13 +7,15 @@ SOAP services.
 
 ## Project status
 
-Phases 1–4 are implemented: XML contracts and TP1 core, SOAP business endpoints,
+Phases 1–6 are implemented: XML contracts and TP1 core, SOAP business endpoints,
 the UDDI-like registry, generated JAX-WS clients, gateway authentication,
-tenant-scoped onboarding and catalogue imports. Phase 5 adds the Meta OAuth,
-Page publishing, webhook and local mock integration. The course PDFs were not
+tenant-scoped onboarding, catalogue imports, Meta OAuth/webhooks/mock, and the
+catalogue-grounded AI engine (`ai-engine`) with comprehensive evaluations,
+anti-injection guardrails, multilingual support (FR, EN, AR), and gateway REST
+endpoints for inbox AI drafts and post generation. The course PDFs were not
 available, so [the course mapping](docs/MAPPING_COURS.md) remains provisional
-and must be checked against the course materials when available. AI and the
-web interface are later phases.
+and must be checked against the course materials when available. The web
+interface is the next phase.
 
 ## Technology baseline
 
@@ -44,7 +46,13 @@ mvn --batch-mode -pl modules/xml-core -am verify
 
 See [the XML core README](modules/xml-core/README.md) for the executable demo.
 
-Run gateway, SOAP discovery and security tests:
+Run the AI engine evaluation suite and guardrail tests:
+
+~~~powershell
+mvn --batch-mode -pl ai-engine -am test
+~~~
+
+Run gateway, SOAP discovery, Meta and security tests:
 
 ~~~powershell
 mvn --batch-mode -pl api-gateway -am verify
@@ -170,6 +178,23 @@ Real Facebook Pages require a Meta app, HTTPS callback URL, operator-provided
 credentials, test accounts and the applicable permissions/App Review. See
 [the Meta App Review guide](docs/APP_REVIEW.md). Real Page delivery has not
 been exercised in this environment.
+
+## Grounded AI engine and inbox
+
+The AI engine (`ai-engine`) generates replies and post drafts strictly grounded
+in the customer's XML product catalogue:
+- **RAG via XPath**: safely searches matching products by keywords using XPath
+  variables without concatenating user input into expressions.
+- **Safety guardrails**: rejects prompt injections in French and English,
+  escalates customer complaints/refund demands, enforces output confidence thresholds
+  (>= 0.65), and validates that all cited product IDs exist in the catalogue.
+- **Human handoff**: returns `HUMAN_HANDOFF` with localized messages (FR, EN, AR)
+  when catalogue evidence is missing or confidence is insufficient.
+- **Providers**: `DemoAiProvider` operates completely offline for demonstrations;
+  `OpenAiCompatibleProvider` connects to any standard OpenAI-compatible API
+  (`PAGEPILOT_AI_PROVIDER`, `PAGEPILOT_AI_API_KEY`, `PAGEPILOT_AI_BASE_URL`, `PAGEPILOT_AI_MODEL`).
+- **Gateway endpoints**: `GET /api/inbox/events`, `POST /api/inbox/events/{eventId}/ai-draft`,
+  and `POST /api/posts/generate`.
 
 ## Decisions and research
 

@@ -9,5 +9,11 @@ public record ProductMatch(
         BigDecimal price,
         BigDecimal discountedPrice,
         String currency,
-        int stock) {
+        int stock,
+        String description,
+        String url) {
+
+    public String productId() {
+        return id;
+    }
 }

@@ -80,6 +80,11 @@
         </dependency>
         <dependency>
             <groupId>tn.pagepilot</groupId>
+            <artifactId>ai-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tn.pagepilot</groupId>
             <artifactId>contracts</artifactId>
             <version>${project.version}</version>
         </dependency>

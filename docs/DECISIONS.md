@@ -228,3 +228,37 @@ après consultation des supports du cours.
 - **Sources :** [Meta Facebook API — workspace Postman](https://www.postman.com/meta/facebook/documentation/r56bjfd/facebook-api),
   [Meta Messenger Platform API — workspace Postman](https://www.postman.com/meta/messenger-platform-api/documentation/iyp204x/messenger-platform-api),
   [Meta Facebook Login — long-lived tokens](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/).
+
+## ADR-019 — Moteur IA ancré dans le catalogue XML (RAG XPath, garde-fous et escalade humaine)
+
+- **État :** implémenté en phase 6.
+- **Contexte :** l'IA ne doit jamais halluciner de prix, de stock ou de produits,
+  et les messages des clients ainsi que le catalogue doivent être traités comme des
+  données non fiables pour éviter les injections de prompt.
+- **Décision :** le moteur IA (`GroundedAiEngine`) interroge le catalogue XML du
+  tenant via des variables XPath sécurisées (sans concaténation dynamique de code
+  XPath). Si aucune preuve n'est trouvée dans le catalogue, ou si une tentative
+  d'injection ou une réclamation client est détectée, le moteur déclenche une
+  escalade humaine (`HUMAN_HANDOFF`) avec un message adapté à la langue (FR, EN, AR).
+  Toute réponse de l'IA fait l'objet d'un contrôle de confiance (seuil minimum 0.65)
+  et vérifie que les identifiants de produits cités font strictement partie des
+  preuves fournies par le catalogue.
+- **Conséquence :** le système garantit l'absence d'hallucination commerciale et
+  résiste aux attaques d'injection de prompt.
+
+## ADR-020 — Fournisseurs IA découplés et mode démo déterministe hors ligne
+
+- **État :** implémenté en phase 6.
+- **Contexte :** les tests automatisés et la soutenance de projet doivent pouvoir
+  s'exécuter localement sans dépendre d'une clé d'API tierce payante ou de quotas réseau.
+- **Décision :** introduire l'interface `AiProvider` avec deux implémentations :
+  1. `DemoAiProvider` : fournisseur déterministe local, ancré dans le catalogue,
+     prenant en charge le français, l'anglais et l'arabe, ainsi que la génération
+     de 1 à 5 variantes de posts et le calcul simulé de jetons.
+  2. `OpenAiCompatibleProvider` : client HTTP universel (OpenAI, Gemini via endpoint
+     OpenAI, Ollama, Groq, vLLM) imposant le mode JSON (`response_format: json_object`),
+     avec masquage strict des clés secrètes dans les journaux d'erreurs.
+  `AiProviderFactory` bascule automatiquement sur `DemoAiProvider` en l'absence de clé
+  ou en environnement local.
+- **Conséquence :** le projet est 100% exécutable et testable en mode autonome sans
+  frais ni dépendance externe.
