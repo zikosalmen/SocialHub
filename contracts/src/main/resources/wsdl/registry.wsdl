@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  xmlns:tns="urn:pagepilot:wsdl:registry:v1"
+                  xmlns:svc="urn:pagepilot:contracts:v1"
+                  targetNamespace="urn:pagepilot:wsdl:registry:v1"
+                  name="RegistryService">
+    <wsdl:types><xsd:schema><xsd:import namespace="urn:pagepilot:contracts:v1" schemaLocation="../xsd/service-types.xsd"/></xsd:schema></wsdl:types>
+    <wsdl:message name="PublishServiceInput"><wsdl:part name="parameters" element="svc:publishServiceRequest"/></wsdl:message>
+    <wsdl:message name="PublishServiceOutput"><wsdl:part name="parameters" element="svc:publishServiceResponse"/></wsdl:message>
+    <wsdl:message name="FindServiceInput"><wsdl:part name="parameters" element="svc:findServiceRequest"/></wsdl:message>
+    <wsdl:message name="FindServiceOutput"><wsdl:part name="parameters" element="svc:findServiceResponse"/></wsdl:message>
+    <wsdl:message name="GetServiceDetailInput"><wsdl:part name="parameters" element="svc:getServiceDetailRequest"/></wsdl:message>
+    <wsdl:message name="GetServiceDetailOutput"><wsdl:part name="parameters" element="svc:getServiceDetailResponse"/></wsdl:message>
+    <wsdl:portType name="RegistryPortType">
+        <wsdl:operation name="publishService"><wsdl:input message="tns:PublishServiceInput"/><wsdl:output message="tns:PublishServiceOutput"/></wsdl:operation>
+        <wsdl:operation name="findService"><wsdl:input message="tns:FindServiceInput"/><wsdl:output message="tns:FindServiceOutput"/></wsdl:operation>
+        <wsdl:operation name="getServiceDetail"><wsdl:input message="tns:GetServiceDetailInput"/><wsdl:output message="tns:GetServiceDetailOutput"/></wsdl:operation>
+    </wsdl:portType>
+    <wsdl:binding name="RegistryBinding" type="tns:RegistryPortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="publishService"><soap:operation soapAction="urn:pagepilot:registry:v1/publishService"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+        <wsdl:operation name="findService"><soap:operation soapAction="urn:pagepilot:registry:v1/findService"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+        <wsdl:operation name="getServiceDetail"><soap:operation soapAction="urn:pagepilot:registry:v1/getServiceDetail"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    </wsdl:binding>
+    <wsdl:service name="RegistryService"><wsdl:port name="RegistryPort" binding="tns:RegistryBinding"><soap:address location="http://localhost:8080/soap/registry"/></wsdl:port></wsdl:service>
+</wsdl:definitions>

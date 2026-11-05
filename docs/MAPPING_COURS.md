@@ -8,25 +8,26 @@ semaine5JaxB et du TP1.
 
 | Notion à vérifier dans le cours | Application prévue dans PagePilot | Emplacement prévu |
 |---|---|---|
-| XML et namespaces | Représentation canonique des catalogues, profils, événements et contenus échangés entre services | contracts/, modules/xml-core/ |
-| XSD | Validation des messages métier et du catalogue importé avant traitement | contracts/xsd/, modules/xml-core/ |
-| XPath / XQuery | Filtrage du catalogue (prix, stock, catégorie, promotion) pour retrouver les éléments qui justifient une réponse IA | modules/xml-core/, ai-engine/ |
-| XSLT | Transformation des données validées en rendus de posts, rapports et messages formatés | contracts/xslt/, modules/xml-core/ |
-| SOAP / WSDL | Contrats d’interopérabilité des services métier et d’une API B2B | contracts/wsdl/, soap-services/ |
-| JAX-WS / wsimport | Génération Maven de clients Java à partir des WSDL; appels du gateway vers les services SOAP | api-gateway/ |
-| JAXB | Liaison contrôlée entre objets Java et XML contractuel | modules/xml-core/, clients SOAP |
+| XML et namespaces | Catalogue produits, profils, messages et opérations canoniques avec namespaces versionnés | `contracts/src/main/resources/examples/`, `contracts/src/main/resources/xsd/` |
+| XSD | Schémas du catalogue, du profil, des messages et des opérations; validation du catalogue avant XPath, XSLT ou JAXB | `contracts/src/main/resources/xsd/`, `modules/xml-core/` |
+| XPath | Filtrage paramétré par catégorie, prix maximal et stock; les valeurs utilisateur sont des variables XPath | `modules/xml-core/CatalogueXmlProcessor.java` |
+| XSLT | Transformation du catalogue validé en texte et structure d’aperçu HTML | `contracts/src/main/resources/xslt/catalogue-render.xsl`, `modules/xml-core/CatalogueRenderer.java` |
+| SOAP / WSDL | Six contrats document/literal : profil, connexion Page, connaissance, conversation, contenu et registre | `contracts/src/main/resources/wsdl/` |
+| JAX-WS / wsimport | Génération Maven de clients Java et appels découverts du gateway : prévu en phase 3 | `api-gateway/` |
+| JAXB | Liaison du catalogue validé entre XML et classes Java; lecture via StAX durci | `modules/xml-core/src/main/java/tn/pagepilot/xmlcore/model/`, `JaxbCatalogueCodec.java` |
 | UDDI | Registre de démonstration avec publication, recherche et détails d’organisation/service/binding | registry-uddi/ |
 | Maven | Réacteur multi-modules; validation, build, génération de clients et démonstration exécutable du TP1 | pom.xml, modules/ |
-| Sécurité XML | Désactivation DTD/entités externes, limites de taille et validation avant parsing métier | modules/xml-core/, tests de sécurité |
+| Sécurité XML | DTD et entités externes désactivées, limites de taille/profondeur et validation XSD avant traitement métier | `modules/xml-core/src/main/java/tn/pagepilot/xmlcore/XmlSecurity.java`, tests de régression XXE |
 
 ## Démonstration TP1 prévue
 
-Le module xml-core exécutera deux opérations sur des données PagePilot :
+Le module `xml-core` exécute les deux opérations de base du TP1 sur des données PagePilot :
 
 1. Valider un catalogue XML valide et refuser un document qui viole le XSD.
 2. Interroger le catalogue par XPath pour trouver les produits correspondant à
-   une catégorie, une fourchette de prix et un niveau de stock.
+   une catégorie, un prix maximum et un niveau de stock.
 
-Les cas XSLT et JAXB seront ajoutés au même module comme extensions de la
-démonstration, sans remplacer les deux exercices du TP1. Le comportement exact
-sera aligné sur le TP fourni lorsqu’il sera disponible.
+XSLT et JAXB complètent la démonstration. Les contrats XSD sont compilés et les
+six WSDL sont contrôlés comme ressources XML avec un service/port déclaré. La
+compilation complète des WSDL par wsimport est prévue en phase 3. Le contenu
+pédagogique exact reste à aligner quand le PDF sera disponible.

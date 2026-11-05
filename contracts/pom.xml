@@ -11,4 +11,12 @@
     <artifactId>contracts</artifactId>
     <packaging>jar</packaging>
     <name>PagePilot XML and SOAP contracts</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

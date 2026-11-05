@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  xmlns:tns="urn:pagepilot:wsdl:content:v1"
+                  xmlns:svc="urn:pagepilot:contracts:v1"
+                  targetNamespace="urn:pagepilot:wsdl:content:v1"
+                  name="ContentService">
+    <wsdl:types><xsd:schema><xsd:import namespace="urn:pagepilot:contracts:v1" schemaLocation="../xsd/service-types.xsd"/></xsd:schema></wsdl:types>
+    <wsdl:message name="GeneratePostInput"><wsdl:part name="parameters" element="svc:generatePostRequest"/></wsdl:message>
+    <wsdl:message name="GeneratePostOutput"><wsdl:part name="parameters" element="svc:generatePostResponse"/></wsdl:message>
+    <wsdl:portType name="ContentPortType"><wsdl:operation name="generatePost"><wsdl:input message="tns:GeneratePostInput"/><wsdl:output message="tns:GeneratePostOutput"/></wsdl:operation></wsdl:portType>
+    <wsdl:binding name="ContentBinding" type="tns:ContentPortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="generatePost"><soap:operation soapAction="urn:pagepilot:content:v1/generatePost"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    </wsdl:binding>
+    <wsdl:service name="ContentService"><wsdl:port name="ContentPort" binding="tns:ContentBinding"><soap:address location="http://localhost:8080/soap/content"/></wsdl:port></wsdl:service>
+</wsdl:definitions>

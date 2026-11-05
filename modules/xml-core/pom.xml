@@ -11,4 +11,40 @@
     </parent>
     <artifactId>xml-core</artifactId>
     <name>PagePilot XML core and TP1 demonstration</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>tn.pagepilot</groupId>
+            <artifactId>contracts</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.4</version>
+                <configuration>
+                    <mainClass>tn.pagepilot.xmlcore.PagePilotXmlDemo</mainClass>
+                    <addResourcesToClasspath>true</addResourcesToClasspath>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

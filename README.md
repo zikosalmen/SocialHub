@@ -7,9 +7,10 @@ SOAP services.
 
 ## Project status
 
-Phase 1 — framing and build scaffold. The course PDFs were not available when
-this phase began, so [the course mapping](docs/MAPPING_COURS.md) is explicitly
-provisional and must be checked against the course materials when available.
+Phase 1 — framing and build scaffold — is complete. Phase 2 — XML contracts and
+the TP1 core — is implemented and verified. The course PDFs were not available,
+so [the course mapping](docs/MAPPING_COURS.md) remains provisional and must be
+checked against the course materials when available.
 
 ## Technology baseline
 
@@ -32,10 +33,19 @@ mvn --batch-mode verify
 The frontend and Docker Compose runtime will be added in their implementation
 phases. Docker is not installed in the current development environment.
 
+Run the XML contract and TP1 checks:
+
+~~~powershell
+mvn --batch-mode -pl modules/xml-core -am verify
+~~~
+
+See [the XML core README](modules/xml-core/README.md) for the executable demo.
+
 ## Project map
 
 - contracts/ — versioned XSD and WSDL contracts, XML examples and XSLT
-- modules/xml-core/ — course TP1 demonstration (validation, XPath, XSLT, JAXB)
+- modules/xml-core/ — course TP1 demonstration (validation, XPath, XSLT, JAXB),
+  with XXE, size and depth protections
 - soap-services/ — contract-first business services
 - registry-uddi/ — UDDI-like service registry
 - ai-engine/ — provider-neutral, catalogue-grounded generation

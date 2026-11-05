@@ -68,3 +68,23 @@ après consultation des supports du cours.
   docs/MAPPING_COURS.md comme provisoire.
 - **Conséquence :** les exemples XML, le TP1 et les critères pédagogiques devront
   être corrigés lorsque les supports seront fournis.
+
+## ADR-007 — Contrats XML versionnés et traitement durci
+
+- **État :** retenu et implémenté en phase 2.
+- **Décision :** garder les XSD, WSDL, exemples XML et XSLT dans `contracts/`.
+  Valider les catalogues avant toute recherche ou transformation; fournir une
+  API d’objets via JAXB uniquement après validation.
+- **Conséquence :** le traitement XML rejette les DTD et entités externes,
+  borne les entrées à 1 Mo et leur profondeur à 64 niveaux. Les requêtes XPath
+  passent leurs critères comme variables, et le moteur XSLT interdit les
+  accès externes.
+
+## ADR-008 — Le module XML reprend le TP1 avant la génération des stubs
+
+- **État :** implémenté pour la phase 2.
+- **Décision :** livrer validation XSD et XPath dans `xml-core` comme exercice
+  directement exécutable; XSLT et JAXB complètent cette démonstration. La
+  génération des clients JAX-WS reste dans la phase SOAP suivante.
+- **Conséquence :** les technologies du cours sont visibles par étapes et
+  testées sans confondre les endpoints Spring-WS avec les clients Metro.

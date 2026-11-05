@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  xmlns:tns="urn:pagepilot:wsdl:profile:v1"
+                  xmlns:svc="urn:pagepilot:contracts:v1"
+                  targetNamespace="urn:pagepilot:wsdl:profile:v1"
+                  name="ProfileService">
+    <wsdl:types><xsd:schema><xsd:import namespace="urn:pagepilot:contracts:v1" schemaLocation="../xsd/service-types.xsd"/></xsd:schema></wsdl:types>
+    <wsdl:message name="GetProfileInput"><wsdl:part name="parameters" element="svc:getProfileRequest"/></wsdl:message>
+    <wsdl:message name="GetProfileOutput"><wsdl:part name="parameters" element="svc:getProfileResponse"/></wsdl:message>
+    <wsdl:portType name="ProfilePortType"><wsdl:operation name="getProfile"><wsdl:input message="tns:GetProfileInput"/><wsdl:output message="tns:GetProfileOutput"/></wsdl:operation></wsdl:portType>
+    <wsdl:binding name="ProfileBinding" type="tns:ProfilePortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="getProfile"><soap:operation soapAction="urn:pagepilot:profile:v1/getProfile"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    </wsdl:binding>
+    <wsdl:service name="ProfileService"><wsdl:port name="ProfilePort" binding="tns:ProfileBinding"><soap:address location="http://localhost:8080/soap/profile"/></wsdl:port></wsdl:service>
+</wsdl:definitions>
