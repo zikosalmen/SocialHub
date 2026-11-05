@@ -13,3 +13,4 @@ public class AiGatewayConfiguration {
         return new GroundedAiEngine(AiProviderFactory.createFromEnv());
     }
 }
+

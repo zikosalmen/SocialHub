@@ -178,3 +178,4 @@ public final class OpenAiCompatibleProvider implements AiProvider {
         return client;
     }
 }
+

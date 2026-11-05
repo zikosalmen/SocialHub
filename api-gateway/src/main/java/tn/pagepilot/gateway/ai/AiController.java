@@ -51,3 +51,4 @@ public class AiController {
         return aiService.generatePostDrafts(context.tenantId(), request);
     }
 }
+

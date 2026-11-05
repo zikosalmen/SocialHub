@@ -116,3 +116,4 @@ class OpenAiCompatibleProviderTest {
         assertFalse(ex.getMessage().contains("super-secret-key-123"));
     }
 }
+

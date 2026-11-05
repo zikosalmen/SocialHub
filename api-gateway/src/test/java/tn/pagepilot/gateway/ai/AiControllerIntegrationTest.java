@@ -202,3 +202,4 @@ class AiControllerIntegrationTest {
     private record Session(String email, String userId, String tenantId, Cookie accessCookie, Cookie refreshCookie) {
     }
 }
+

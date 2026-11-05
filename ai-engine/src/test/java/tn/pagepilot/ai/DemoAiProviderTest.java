@@ -78,3 +78,4 @@ class DemoAiProviderTest {
         assertEquals(5, response.variants().size());
     }
 }
+
