@@ -145,3 +145,62 @@ après consultation des supports du cours.
   dans un réseau de démonstration isolé.
 - **Conséquence :** la démonstration locale reste directement accessible; une
   exposition réseau exige des contrôles d’accès et des règles de réseau privés.
+
+## ADR-013 — Sessions navigateur avec cookies et jetons rotatifs
+
+- **État :** implémenté en phase 4.
+- **Décision :** bcrypt protège les mots de passe; l'API utilise un jeton d'accès
+  JWT de 15 minutes et un jeton de renouvellement opaque à usage unique, stocké
+  sous forme de hash. L'accès et le renouvellement sont des cookies
+  `HttpOnly; Secure; SameSite=Strict`. Les appels navigateur modifiant des données
+  doivent aussi envoyer la valeur du cookie CSRF `XSRF-TOKEN` en `X-XSRF-TOKEN`.
+- **Conséquence :** aucun jeton n'est renvoyé dans le corps de connexion. La
+  réutilisation d'un ancien jeton révoque toute la famille. Le profil local
+  utilise une clé JWT aléatoire; les sessions expirent après un redémarrage.
+  Les échecs déclenchent un délai progressif, mais un mot de passe correct reste
+  accepté pendant le délai pour éviter le blocage de compte par un tiers. TOTP
+  et limitation distribuée sont reportés.
+
+## ADR-014 — H2 local et PostgreSQL pour les données du gateway
+
+- **État :** implémenté en phase 4.
+- **Décision :** Flyway définit les tables d'identité, d'appartenance, d'onboarding,
+  de catalogue et d'historique. H2 en mémoire sert aux développements et tests;
+  le profil `postgres` requiert PostgreSQL.
+- **Conséquence :** les données H2 ne persistent pas après l'arrêt. Une
+  installation PostgreSQL doit fournir ses identifiants, la clé JWT Base64 et
+  l'accès SMTP par variables d'environnement.
+
+## ADR-015 — Import produit borné et normalisé en XML
+
+- **État :** implémenté en phase 4.
+- **Décision :** CSV/XLSX, XML, API REST et bases PostgreSQL/MySQL produisent les
+  mêmes objets produits avant sérialisation dans le catalogue XML contractuel.
+  Les fichiers et réponses externes ont des limites de taille et de lignes. Le
+  XML reste durci contre XXE; l'API REST impose HTTPS/443, DNS public épinglé,
+  absence de redirection et réponse JSON limitée.
+- **Conséquence :** un XSD fourni doit valider la structure canonique PagePilot
+  avant le contrôle du XSD interne. Un XML d'une structure métier différente
+  nécessite un mapping explicite qui n'est pas encore disponible.
+
+## ADR-016 — Accès aux bases client autorisé par configuration opérateur
+
+- **État :** implémenté en phase 4.
+- **Décision :** refuser l'import DB tant que les hôtes/ports et noms de
+  relations ne figurent pas dans `PAGEPILOT_DATABASE_ALLOWED_HOSTS` et
+  `PAGEPILOT_DATABASE_ALLOWED_RELATIONS`. Les colonnes sont identifiées via les
+  métadonnées; la requête est construite par le serveur, limitée et exécutée dans
+  une transaction en lecture seule avec TLS vérifié.
+- **Conséquence :** les credentials fournis sont utilisés pour un import et ne
+  sont pas conservés. Un compte client dédié et strictement en lecture seule est
+  requis; le connecteur n'exécute jamais de SQL fourni par le navigateur.
+
+## ADR-017 — En-têtes de proxy non fiables par défaut
+
+- **État :** retenu en phase 4.
+- **Décision :** le gateway n'interprète pas les en-têtes `Forwarded` et
+  `X-Forwarded-*` par défaut. La boîte email de développement vérifie l'adresse
+  distante de la connexion loopback.
+- **Conséquence :** un reverse proxy de production doit retirer les en-têtes
+  fournis par le client et appliquer une configuration explicite de proxy de
+  confiance avant de transmettre une adresse client.

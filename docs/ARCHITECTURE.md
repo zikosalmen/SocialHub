@@ -1,8 +1,9 @@
 # Architecture PagePilot
 
-**Statut :** le socle des phases 1–3 est implémenté. Le mapping pédagogique reste
-provisoire faute de PDF de cours; les intégrations produit des phases suivantes
-restent à construire.
+**Statut :** les phases 1–4 sont implémentées : contrats XML, services SOAP,
+registre, gateway sécurisé, onboarding multi-tenant et imports de catalogue.
+Le mapping pédagogique reste provisoire faute de PDF de cours; les intégrations
+Meta, IA, interface web et synchronisation planifiée restent à construire.
 
 ## Principe
 
@@ -65,15 +66,61 @@ sur les mêmes chemins avec le suffixe `.wsdl`; les XSD publics sont servis sous
 Le client du gateway découvre `KnowledgeService`, récupère son endpoint détaillé
 et vérifie son hôte avec la liste autorisée avant de créer le stub Metro.
 
-Les données de catalogue, le profil et les brouillons sont des exemples de
-démonstration; la connexion Facebook répond `simulated`. Les appels Meta,
-l’authentification, le stockage persistant et la génération IA ne sont pas
-encore implémentés.
+Le profil, les brouillons et les réponses métier SOAP restent des exemples de
+démonstration; la connexion Facebook répond `simulated`. Le gateway Phase 4
+fournit les comptes, les sessions et les catalogues persistants par tenant. Les
+appels Meta, l'authentification de pages, les webhooks et la génération IA ne
+sont pas encore implémentés.
+
+## Gateway, identité et catalogues de la phase 4
+
+- Les comptes sont créés avec un lien de vérification à usage unique; les mots
+  de passe sont stockés avec BCrypt. Le gateway émet un cookie d'accès JWT de
+  courte durée et un cookie de rafraîchissement opaque, à rotation unique et
+  stocké sous forme de hash. La réutilisation d'un ancien jeton révoque sa
+  famille. Les cookies sont `HttpOnly`, `Secure`, `SameSite=Strict`; les écritures
+  navigateur requièrent le cookie CSRF non-HttpOnly et son en-tête miroir.
+- Les échecs répétés de connexion appliquent un délai progressif. Un mot de passe
+  correct reste accepté pendant ce délai pour qu'un tiers ne puisse pas bloquer
+  le titulaire du compte en envoyant de faux mots de passe.
+- L'accès de chaque requête résout le tenant et le rôle depuis le JWT validé,
+  puis vérifie l'appartenance active dans PostgreSQL. Les écritures catalogue et
+  onboarding exigent `OWNER` ou `ADMIN`; toute lecture est filtrée par tenant.
+- Les paramètres d'onboarding et le catalogue canonique sont persistés avec leur
+  `tenant_id`. L'historique d'import enregistre succès/échec et les nombres de
+  produits ajoutés, modifiés et retirés, sans garder les secrets ni les détails
+  de l'erreur.
+- Les sources CSV/XLSX sont limitées à 10 Mo, 10 000 lignes et 50 colonnes;
+  l'import XLSX applique aussi les limites anti-zip-bomb de POI. Le connecteur
+  XML limite XML/XSD à 1 Mo, désactive DTD/entités externes, valide avec le XSD
+  fourni s'il est présent, puis impose le format canonique PagePilot.
+- Les URL REST acceptent HTTPS/443 seulement, refusent les adresses non publiques,
+  épinglent les IP résolues au connecteur et ne suivent pas les redirections. La
+  réponse est limitée à 1 Mo et 10 000 produits.
+- Les imports PostgreSQL/MySQL sont désactivés tant que l'opérateur n'a pas
+  configuré `PAGEPILOT_DATABASE_ALLOWED_HOSTS` et
+  `PAGEPILOT_DATABASE_ALLOWED_RELATIONS`. Seuls ces hôtes et relations sont
+  accessibles; le code construit une requête `SELECT` depuis les métadonnées,
+  active une transaction en lecture seule et pose un timeout. Aucun SQL libre
+  n'est accepté.
+- En profil `local`, H2 est éphémère et les liens email sont consultables par
+  loopback uniquement; la clé JWT locale est aléatoire et invalide les sessions
+  au redémarrage. En profil `postgres`, la clé JWT, PostgreSQL et SMTP doivent
+  être configurés par l'environnement.
+- Le gateway ignore les en-têtes d'adresse proxy par défaut. Un déploiement
+  derrière reverse proxy doit retirer les en-têtes `Forwarded` fournis par les
+  clients avant toute configuration d'un proxy de confiance.
+
+Les tests du gateway couvrent la rotation des sessions, l'isolation tenant,
+CSRF/CORS, les rôles, les refus XXE/SSRF et les imports de fichiers. TOTP,
+limitation distribuée des requêtes, profils de connecteurs persistés et
+synchronisation planifiée restent à réaliser.
 
 ## Données et flux
 
-- PostgreSQL avec tenant_id obligatoire sur les données métier et migrations
-  Flyway; les requêtes doivent être bornées au tenant autorisé.
+- PostgreSQL avec `tenant_id` sur les données utilisateur/tenant et migrations
+  Flyway; les lectures du gateway sont bornées au tenant autorisé. H2 sert
+  uniquement au développement local.
 - Le catalogue est normalisé et validé par XSD. XPath récupère les faits utiles
   avant qu’ils soient transmis au fournisseur IA comme contexte non fiable.
 - L’IA ne publie pas directement : réponses ou posts suivent les règles
@@ -84,8 +131,9 @@ encore implémentés.
 - Les connecteurs de base de données utilisent un compte en lecture seule,
   requêtes prédéfinies, liste blanche et délai maximum. Les URL REST importées
   sont soumises à une protection SSRF.
-- Les secrets Meta et IA restent côté serveur, chiffrés au repos et absents des
-  journaux et des réponses au navigateur.
+- Les connecteurs n'enregistrent pas les secrets de base de données ou d'API.
+  Les secrets Meta/IA seront introduits avec leurs intégrations; ils devront
+  être protégés au repos et absents des journaux et réponses navigateur.
 
 ## Sécurité XML et SOAP
 

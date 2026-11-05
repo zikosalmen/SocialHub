@@ -7,12 +7,12 @@ SOAP services.
 
 ## Project status
 
-Phases 1–3 are implemented: XML contracts and TP1 core, SOAP business endpoints,
-the UDDI-like registry, and generated JAX-WS clients for registry discovery. The
-course PDFs were not available, so [the course mapping](docs/MAPPING_COURS.md)
-remains provisional and must be checked against the course materials when
-available. Phase 3 currently uses demo data and a simulated Page connection;
-Meta and AI behavior are later phases.
+Phases 1–4 are implemented: XML contracts and TP1 core, SOAP business endpoints,
+the UDDI-like registry, generated JAX-WS clients, gateway authentication,
+tenant-scoped onboarding and catalogue imports. The course PDFs were not
+available, so [the course mapping](docs/MAPPING_COURS.md) remains provisional
+and must be checked against the course materials when available. Meta and AI
+behavior are later phases.
 
 ## Technology baseline
 
@@ -43,8 +43,7 @@ mvn --batch-mode -pl modules/xml-core -am verify
 
 See [the XML core README](modules/xml-core/README.md) for the executable demo.
 
-Run the phase 3 module checks, including generated SOAP clients and registry
-discovery:
+Run gateway, SOAP discovery and security tests:
 
 ~~~powershell
 mvn --batch-mode -pl api-gateway -am verify
@@ -71,7 +70,8 @@ SOAP POST bodies are capped at 1 MiB before SAAJ parses them. The demo registry
 keeps at most 1,000 records in memory and accepts only HTTP(S) service URLs.
 
 The catalogue, profile, post variants and message response are deterministic
-demo behavior. Page connection returns `simulated`; no Facebook token is used.
+demo behavior. The gateway now persists canonical product catalogues and
+onboarding data per tenant. Page connection returns `simulated`; no Facebook token is used.
 The cross-module discovery workflow is verified with an in-memory adapter and
 each SOAP handler is verified through Spring-WS mock transport. A live TCP
 integration test could not start embedded Tomcat in this Windows JDK 25
@@ -92,6 +92,40 @@ service check on a host with a working Java loopback transport.
 - web/ — Next.js interface, introduced in the UI phase
 - deploy/ — local runtime and deployment configuration
 - docs/ — architecture, course mapping, benchmark and decisions
+
+## Gateway local setup
+
+By default the gateway uses an in-memory H2 database and a local-only email
+outbox. Package the gateway and its local modules, then run its executable jar:
+
+~~~powershell
+mvn --batch-mode -pl api-gateway -am package
+java -jar api-gateway/target/api-gateway-0.1.0-SNAPSHOT.jar
+~~~
+
+The API is available at `http://localhost:8080` (the web interface comes in a
+later phase). The verification link is available from
+`GET /api/dev/mailbox/{email}` on the local machine only. Its temporary JWT
+signing key and database are reset when the process restarts.
+
+For a PostgreSQL deployment, set `SPRING_PROFILES_ACTIVE=postgres`,
+`DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`,
+`PAGEPILOT_JWT_SECRET_BASE64` (at least 32 random bytes, Base64 encoded),
+`SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`,
+`SPRING_MAIL_PASSWORD`, `PAGEPILOT_MAIL_FROM`, `PAGEPILOT_WEB_BASE_URL` and
+`PAGEPILOT_WEB_ORIGIN`. Database catalogue imports remain disabled until the operator sets comma-separated `PAGEPILOT_DATABASE_ALLOWED_HOSTS` and
+`PAGEPILOT_DATABASE_ALLOWED_RELATIONS`. Use a host or an exact `host:port` pair;
+each relation is a simple table or view name. The connector rejects free SQL.
+
+The REST catalogue connector accepts only HTTPS on port 443 and public DNS
+addresses. Customer API tokens are submitted for a single import and are not
+stored. Database credentials are also transient; the operator allowlists the
+host and relation before an import can run. Scheduled sync, persisted connector
+profiles and optional TOTP are not implemented in this phase. Production
+deployments still need distributed request throttling at the trusted ingress.
+The service ignores forwarded headers by default; configure a reverse proxy to
+strip client-supplied forwarding headers before introducing trusted proxy
+handling.
 
 ## Decisions and research
 
