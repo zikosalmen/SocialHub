@@ -1,0 +1,23 @@
+# Java / Maven
+target/
+**/target/
+.m2/
+
+# Next.js / Node
+node_modules/
+web/.next/
+web/out/
+web/coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE and operating system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

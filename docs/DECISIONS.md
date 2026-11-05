@@ -1,0 +1,70 @@
+# Décisions d’architecture
+
+Journal ADR court de PagePilot. Les décisions d’implémentation pourront évoluer
+après consultation des supports du cours.
+
+## ADR-001 — Java 25 et Spring Boot 3.5
+
+- **État :** retenu pour le socle de départ.
+- **Contexte :** Java 25 est installé sur la machine. Spring-WS 4.1 est construit
+  sur Spring Framework 6.x; Spring Boot 3.5.16 prend en charge Java 25 et
+  aligne sa famille sur Spring-WS 4.1.x.
+- **Décision :** Java 25, Maven et Spring Boot 3.5.16. Conserver versions et
+  exigences de build dans la racine du réacteur.
+- **Conséquence :** Spring Boot 4.x reste une option à réévaluer seulement si
+  l’ensemble Spring-WS/JAX-WS requis est validé par un build.
+- **Sources :** [Boot 3.5 requirements](https://docs.spring.io/spring-boot/3.5/system-requirements.html),
+  [Boot 3.5 release notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.5-Release-Notes),
+  [Spring-WS 4.1](https://docs.spring.io/spring-ws/docs/4.1.4/reference/html/).
+
+## ADR-002 — REST à la frontière Meta, XML/SOAP dans le cœur SOA
+
+- **État :** retenu.
+- **Contexte :** les webhooks Meta et Graph API échangent JSON/HTTP; le cours
+  demande de démontrer XML, XSD, XPath, XSLT, SOAP, WSDL, JAXB et JAX-WS.
+- **Décision :** un adaptateur transforme les événements JSON en XML canonique
+  validé; le gateway expose REST/JSON au navigateur; les services métier et
+  l’API B2B exposent des contrats SOAP. WSDL/XSD sont versionnés.
+- **Conséquence :** les frontières de transformation sont explicites et
+  vérifiables. Le navigateur n’est pas couplé à SOAP.
+
+## ADR-003 — Spring-WS pour les endpoints, wsimport pour les clients
+
+- **État :** retenu sous réserve du build de la phase 3.
+- **Décision :** Spring-WS contract-first expose les endpoints SOAP; le plugin
+  Metro Jakarta XML Web Services génère les clients JAX-WS depuis les WSDL.
+  JAXB est utilisé pour les contrats XML.
+- **Conséquence :** les deux technologies servent des rôles distincts; aucun
+  contrat ne sera généré à partir d’une implémentation Java.
+- **Sources :** [Spring-WS contract-first](https://docs.spring.io/spring-ws/docs/4.1.4/reference/html/),
+  [Metro wsimport Maven plugin](https://eclipse-ee4j.github.io/metro-jax-ws/jaxws-maven-plugin/).
+
+## ADR-004 — Registre UDDI-like interne
+
+- **État :** proposition retenue pour la démonstration du cours.
+- **Décision :** créer un petit service SOAP avec publication, recherche et
+  détails de service. Il reprend les pages blanches/jaunes/vertes comme modèle;
+  le projet ne prétendra pas être une implémentation complète et certifiée de
+  la spécification UDDI.
+- **Conséquence :** le gateway résout l’endpoint au lieu d’en coder un fixe.
+  L’adoption de jUDDI pourra être réévaluée si le cours exige une conformité
+  complète au standard.
+
+## ADR-005 — Valeur initiale de la version Graph API
+
+- **État :** retenu, à revérifier avant l’intégration Meta.
+- **Décision :** centraliser la version sous META_GRAPH_VERSION; la valeur
+  initiale est v27.0 au 2026-11-05. Elle ne sera pas répétée dans le code.
+- **Contexte :** le prompt source indiquait v26.0, alors que le flux officiel de
+  Meta annonce maintenant la version v27.0.
+- **Source :** [Meta for Developers — Developer News](https://developers.meta.com/resources/blog/).
+
+## ADR-006 — Projet sans supports de cours au démarrage
+
+- **État :** provisoire.
+- **Contexte :** les PDF décrits dans le prompt ne sont pas présents dans
+  docs/cours/.
+- **Décision :** avancer le cadrage à partir du prompt et marquer
+  docs/MAPPING_COURS.md comme provisoire.
+- **Conséquence :** les exemples XML, le TP1 et les critères pédagogiques devront
+  être corrigés lorsque les supports seront fournis.
