@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 import tn.pagepilot.gateway.catalog.CatalogImportException;
+import tn.pagepilot.gateway.meta.MetaApiException;
+import tn.pagepilot.gateway.meta.MetaFlowException;
 
 @RestControllerAdvice
 public final class AuthExceptionHandler {
@@ -37,5 +39,16 @@ public final class AuthExceptionHandler {
             body.put("row", failure.row());
         }
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(MetaFlowException.class)
+    public ResponseEntity<Map<String, String>> metaFailure(MetaFlowException failure) {
+        return ResponseEntity.status(failure.status()).body(Map.of("error", failure.getMessage()));
+    }
+
+    @ExceptionHandler(MetaApiException.class)
+    public ResponseEntity<Map<String, String>> metaUpstreamFailure(MetaApiException failure) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("error", "The Meta service could not complete the request"));
     }
 }

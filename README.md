@@ -9,10 +9,11 @@ SOAP services.
 
 Phases 1–4 are implemented: XML contracts and TP1 core, SOAP business endpoints,
 the UDDI-like registry, generated JAX-WS clients, gateway authentication,
-tenant-scoped onboarding and catalogue imports. The course PDFs were not
+tenant-scoped onboarding and catalogue imports. Phase 5 adds the Meta OAuth,
+Page publishing, webhook and local mock integration. The course PDFs were not
 available, so [the course mapping](docs/MAPPING_COURS.md) remains provisional
-and must be checked against the course materials when available. Meta and AI
-behavior are later phases.
+and must be checked against the course materials when available. AI and the
+web interface are later phases.
 
 ## Technology baseline
 
@@ -22,7 +23,7 @@ behavior are later phases.
 - PostgreSQL and Flyway for tenant data; connector and deployment choices are
   recorded in [the architecture](docs/ARCHITECTURE.md)
 - Meta Graph API version is configurable; the initial value is v27.0 as of
-  2026-11-05 and must be rechecked before Meta integration
+  2026-11-05 and should be rechecked before a real App Review submission
 
 ## Build
 
@@ -127,10 +128,54 @@ The service ignores forwarded headers by default; configure a reverse proxy to
 strip client-supplied forwarding headers before introducing trusted proxy
 handling.
 
+## Meta integration and local mock
+
+The gateway's Meta adapter is configured through `META_GRAPH_VERSION`,
+`META_GRAPH_BASE_URL`, `META_AUTHORIZATION_URL`, `META_APP_ID`,
+`META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`,
+`META_TOKEN_ENCRYPTION_KEY_BASE64` and `META_OAUTH_CALLBACK_URL`. The local
+profile points to `mock-meta` on `127.0.0.1:8090` and uses a random in-memory
+AES key. Set a stable Base64-encoded 32-byte encryption key outside the local
+profile; rotating it requires re-encrypting stored tokens before replacing it.
+
+Build both services, then start them in separate terminals:
+
+~~~powershell
+mvn --batch-mode -pl api-gateway,mock-meta -am package
+java -jar api-gateway/target/api-gateway-0.1.0-SNAPSHOT.jar
+java -jar mock-meta/target/mock-meta-0.1.0-SNAPSHOT.jar
+~~~
+
+The mock is loopback-only and supplies a demo Page, OAuth authorization-code
+exchange, long-lived user-token exchange, Graph publish/reply routes and signed
+Messenger/comment webhook fixtures. Use the gateway's authenticated
+`POST /api/meta/oauth/start`, follow the returned local authorization URL, then
+use the returned flow id with `POST /api/meta/oauth/{flowId}/select`. The
+gateway routes are `GET /api/meta/pages`, `POST /api/meta/pages/{pageId}/posts`
+and `POST /api/meta/events/{eventId}/reply`. The mock exposes
+`POST /__mock__/webhooks/messenger` and
+`POST /__mock__/webhooks/comment` to send test events. Those delivery routes
+require both local processes to be running.
+
+Webhook signatures are checked before a bounded request body is encrypted and
+queued in the database. The gateway returns promptly; a scheduled worker
+normalizes each supported event into `messages.xsd` XML, stores it, and
+deduplicates it by Page and external event id. Messenger replies are limited to
+the event's standard 24-hour window. The current adapter handles text messages,
+new feed comments, public comment replies and text posts; it does not send
+proactive messages or private comment replies. The OAuth scope list can be
+adjusted with `META_OAUTH_SCOPES` to match the features enabled in a Meta app.
+
+Real Facebook Pages require a Meta app, HTTPS callback URL, operator-provided
+credentials, test accounts and the applicable permissions/App Review. See
+[the Meta App Review guide](docs/APP_REVIEW.md). Real Page delivery has not
+been exercised in this environment.
+
 ## Decisions and research
 
 See [docs/DECISIONS.md](docs/DECISIONS.md), [docs/BENCHMARK.md](docs/BENCHMARK.md),
-and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and
+[docs/APP_REVIEW.md](docs/APP_REVIEW.md).
 
 ## Local configuration
 

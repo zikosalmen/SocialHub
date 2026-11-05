@@ -204,3 +204,27 @@ après consultation des supports du cours.
 - **Conséquence :** un reverse proxy de production doit retirer les en-têtes
   fournis par le client et appliquer une configuration explicite de proxy de
   confiance avant de transmettre une adresse client.
+
+## ADR-018 — Adaptateur Meta isolé et événements durables
+
+- **État :** implémenté pour la phase 5; validation sur une vraie Page en attente.
+- **Contexte :** Graph API et les webhooks Meta parlent REST/JSON. Le cœur
+  PagePilot doit garder des contrats XML/SOAP et les webhooks doivent recevoir
+  une réponse rapide sans perdre les événements pendant un redémarrage.
+- **Décision :** le gateway échange le code OAuth côté serveur, échange le
+  jeton utilisateur court contre un jeton longue durée, puis récupère les Pages
+  autorisées. Le state OAuth à usage unique est conservé sous forme de hash;
+  les jetons sont chiffrés AES-256-GCM. Le webhook vérifie
+  `X-Hub-Signature-256` sur les octets bruts, chiffre le corps en attente,
+  l'enregistre puis répond. Un worker reprend la livraison, normalise les
+  messages et commentaires en XML `urn:pagepilot:messages:v1`, valide le XSD et
+  déduplique l'événement. Les réponses Messenger vérifient la fenêtre standard
+  de 24 heures avant l'appel Graph.
+- **Conséquence :** le mock local exerce l'échange OAuth, les Pages, la
+  publication, les réponses et les webhooks signés. Les valeurs par défaut de
+  production n'incluent aucun secret. L'expiration/révocation exige encore une
+  reconnexion guidée dans l'interface; la version et les permissions doivent
+  être revalidées avec une vraie application Meta avant la revue.
+- **Sources :** [Meta Facebook API — workspace Postman](https://www.postman.com/meta/facebook/documentation/r56bjfd/facebook-api),
+  [Meta Messenger Platform API — workspace Postman](https://www.postman.com/meta/messenger-platform-api/documentation/iyp204x/messenger-platform-api),
+  [Meta Facebook Login — long-lived tokens](https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived/).
