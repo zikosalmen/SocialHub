@@ -129,6 +129,6 @@
         <xs:complexType><xs:sequence><xs:element name="serviceKey" type="svc:Identifier"/></xs:sequence></xs:complexType>
     </xs:element>
     <xs:element name="getServiceDetailResponse">
-        <xs:complexType><xs:sequence><xs:element name="service" type="svc:ServiceRecord"/></xs:sequence></xs:complexType>
+        <xs:complexType><xs:sequence><xs:element name="service" type="svc:ServiceRecord" minOccurs="0"/></xs:sequence></xs:complexType>
     </xs:element>
 </xs:schema>

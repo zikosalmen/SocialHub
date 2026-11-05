@@ -10,4 +10,58 @@
     </parent>
     <artifactId>soap-services</artifactId>
     <name>PagePilot contract-first SOAP business services</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web-services</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tn.pagepilot</groupId>
+            <artifactId>contracts</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tn.pagepilot</groupId>
+            <artifactId>soap-support</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.sun.xml.ws</groupId>
+            <artifactId>jaxws-rt</artifactId>
+            <version>${metro.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ws</groupId>
+            <artifactId>spring-ws-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.sun.xml.ws</groupId>
+                <artifactId>jaxws-maven-plugin</artifactId>
+                <version>${metro.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-business-contract-types</id>
+                        <goals><goal>wsimport</goal></goals>
+                        <configuration>
+                            <wsdlDirectory>${project.basedir}/../contracts/src/main/resources/wsdl</wsdlDirectory>
+                            <wsdlFiles><wsdlFile>registry.wsdl</wsdlFile></wsdlFiles>
+                            <packageName>tn.pagepilot.soap.contract.generated</packageName>
+                            <xnocompile>true</xnocompile>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

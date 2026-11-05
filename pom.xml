@@ -21,6 +21,7 @@
     <modules>
         <module>contracts</module>
         <module>modules/xml-core</module>
+        <module>soap-support</module>
         <module>soap-services</module>
         <module>registry-uddi</module>
         <module>ai-engine</module>
@@ -34,6 +35,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <meta.graph.version>v27.0</meta.graph.version>
+        <metro.version>4.0.5</metro.version>
     </properties>
 
     <build>

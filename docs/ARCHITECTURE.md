@@ -1,7 +1,8 @@
 # Architecture PagePilot
 
-**Statut : proposition de phase 1.** À confirmer après lecture du cours et
-pendant les phases de contrat et d’intégration.
+**Statut :** le socle des phases 1–3 est implémenté. Le mapping pédagogique reste
+provisoire faute de PDF de cours; les intégrations produit des phases suivantes
+restent à construire.
 
 ## Principe
 
@@ -39,6 +40,7 @@ flowchart LR
 |---|---|
 | contracts/ | Namespaces, XSD, WSDL, exemples et feuilles XSLT versionnés |
 | modules/xml-core/ | Validation XSD, XPath, transformation XSLT, JAXB et démonstration TP1 |
+| soap-support/ | Limitation commune de la taille des requêtes SOAP avant analyse XML |
 | soap-services/ | Services SOAP contract-first de profil, connexion Page, knowledge, conversation et contenu |
 | registry-uddi/ | Publication, recherche et détails de services/organisations/endpoints |
 | ai-engine/ | Abstraction fournisseur IA, construction de contexte produit, garde-fous et métriques |
@@ -50,8 +52,23 @@ flowchart LR
 Les modules Maven restent séparés par responsabilité. Le déploiement initial
 peut regrouper les endpoints SOAP métier dans un processus afin de garder une
 exploitation simple, tout en gardant le registre, le gateway et le client web
-distincts. Le découpage final sera consigné dans un ADR au moment du premier
-service exécutable.
+distincts. Cette séparation est maintenant appliquée par `registry-uddi`,
+`soap-services` et `api-gateway`.
+
+## Services SOAP livrés en phase 3
+
+Le registre écoute sur le port 8082 (`/soap/registry`) et les services métiers
+partagent le port 8081 (`/soap/profile`, `/soap/page-connection`,
+`/soap/knowledge`, `/soap/conversation`, `/soap/content`). Les WSDL sont publiés
+sur les mêmes chemins avec le suffixe `.wsdl`; les XSD publics sont servis sous
+`/xsd/`. Les cinq services s’enregistrent auprès du registre au démarrage.
+Le client du gateway découvre `KnowledgeService`, récupère son endpoint détaillé
+et vérifie son hôte avec la liste autorisée avant de créer le stub Metro.
+
+Les données de catalogue, le profil et les brouillons sont des exemples de
+démonstration; la connexion Facebook répond `simulated`. Les appels Meta,
+l’authentification, le stockage persistant et la génération IA ne sont pas
+encore implémentés.
 
 ## Données et flux
 

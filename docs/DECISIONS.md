@@ -30,23 +30,31 @@ après consultation des supports du cours.
 
 ## ADR-003 — Spring-WS pour les endpoints, wsimport pour les clients
 
-- **État :** retenu sous réserve du build de la phase 3.
+- **État :** retenu et vérifié en phase 3.
 - **Décision :** Spring-WS contract-first expose les endpoints SOAP; le plugin
   Metro Jakarta XML Web Services génère les clients JAX-WS depuis les WSDL.
-  JAXB est utilisé pour les contrats XML.
-- **Conséquence :** les deux technologies servent des rôles distincts; aucun
-  contrat ne sera généré à partir d’une implémentation Java.
+  JAXB est utilisé pour les contrats XML. Les services Profile, PageConnection,
+  Knowledge, Conversation et Content ainsi que le registre publient leurs
+  WSDL sous `/soap/*.wsdl`.
+- **Conséquence :** les clients `api-gateway` découvrent KnowledgeService dans
+  le registre, vérifient son hôte autorisé puis pointent le stub généré vers
+  l’endpoint publié. Aucun contrat n’est généré à partir d’une implémentation
+  Java.
 - **Sources :** [Spring-WS contract-first](https://docs.spring.io/spring-ws/docs/4.1.4/reference/html/),
   [Metro wsimport Maven plugin](https://eclipse-ee4j.github.io/metro-jax-ws/jaxws-maven-plugin/).
 
 ## ADR-004 — Registre UDDI-like interne
 
-- **État :** proposition retenue pour la démonstration du cours.
+- **État :** implémenté en phase 3.
 - **Décision :** créer un petit service SOAP avec publication, recherche et
   détails de service. Il reprend les pages blanches/jaunes/vertes comme modèle;
   le projet ne prétendra pas être une implémentation complète et certifiée de
-  la spécification UDDI.
-- **Conséquence :** le gateway résout l’endpoint au lieu d’en coder un fixe.
+  la spécification UDDI. Les services métier s’y publient au démarrage et le
+  gateway résout l’endpoint au lieu d’en coder un fixe.
+- **Conséquence :** les enregistrements sont gardés en mémoire et disparaissent
+  au redémarrage du registre; la limite actuelle est de 1 000 fiches. Le
+  registre reste un composant de démonstration interne; PostgreSQL pourra
+  apporter la persistance avec la phase de données.
   L’adoption de jUDDI pourra être réévaluée si le cours exige une conformité
   complète au standard.
 
@@ -88,3 +96,52 @@ après consultation des supports du cours.
   génération des clients JAX-WS reste dans la phase SOAP suivante.
 - **Conséquence :** les technologies du cours sont visibles par étapes et
   testées sans confondre les endpoints Spring-WS avec les clients Metro.
+
+## ADR-009 — Enregistrements et endpoints du registre
+
+- **État :** retenu et implémenté en phase 3.
+- **Décision :** chaque service possède une clé stable, un nom, une organisation,
+  une URL WSDL, une URL d’endpoint et un nom de binding. La publication est
+  idempotente pour une même fiche; une fiche invalide ou une URL hors HTTP(S)
+  est refusée.
+- **Conséquence :** les appels découverts valident l’origine exacte (schéma,
+  hôte et port), le chemin SOAP attendu, et rejettent identifiants, query et
+  fragment. Une fiche ne peut donc pas détourner le client vers un autre service
+  accessible sur le même hôte.
+
+## ADR-010 — Tests SOAP compatibles avec l’environnement Windows local
+
+- **État :** retenu provisoirement pour le développement sur cette machine.
+- **Contexte :** le JDK 25 installé échoue à créer le canal loopback que le
+  sélecteur NIO de Tomcat ouvre au démarrage; cela empêche un serveur HTTP de
+  test, indépendamment des endpoints SOAP.
+- **Décision :** tester chaque endpoint avec `MockWebServiceClient`, les clients
+  Metro en vérifiant l’adresse dynamique, et le parcours de découverte avec
+  les handlers réels raccordés par un adaptateur en mémoire. Le test de TCP réel
+  reste à exécuter sur un environnement Java qui accepte le loopback.
+- **Conséquence :** le comportement SOAP et la résolution des fiches sont
+  couverts localement, mais la connexion interprocessus réelle n’est pas
+  certifiée par ce poste.
+
+## ADR-011 — Limite d’entrée XML SOAP
+
+- **État :** implémenté en phase 3.
+- **Contexte :** SAAJ analyse le corps XML avant l’intercepteur de validation
+  XSD; la limite déjà appliquée par `xml-core` ne protégeait donc pas les
+  endpoints SOAP.
+- **Décision :** un filtre partagé refuse les corps SOAP supérieurs à 1 MiB
+  avant SAAJ et refuse les requêtes compressées non prises en charge. Les
+  payloads conformes sont ensuite validés avec le XSD métier.
+- **Conséquence :** la limite protège les deux applications SOAP de gros corps
+  XML, avec au plus 1 MiB en mémoire par requête traitée.
+
+## ADR-012 — Écoute locale du registre et des services SOAP
+
+- **État :** implémenté en phase 3.
+- **Contexte :** le registre accepte les publications de service sans
+  authentification, car les contrôles d’identité du gateway arrivent en phase 4.
+- **Décision :** les applications du registre et des services SOAP écoutent
+  sur `127.0.0.1` par défaut. `SERVER_ADDRESS` permet d’indiquer une interface
+  dans un réseau de démonstration isolé.
+- **Conséquence :** la démonstration locale reste directement accessible; une
+  exposition réseau exige des contrôles d’accès et des règles de réseau privés.
