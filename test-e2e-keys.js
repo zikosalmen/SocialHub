@@ -128,12 +128,13 @@ async function run() {
   }
 
   console.log('\n=== 7. PUT /api/config/keys (SAVE GEMINI & META KEYS) ===');
+  const testPageId = 'PAGE-' + Date.now();
   const updatePayload = JSON.stringify({
     aiProvider: 'gemini',
     aiApiKey: 'AIzaSyTestGeminiKey9876543210ZXCVBNM',
     aiModel: 'gemini-1.5-flash',
     metaAccessToken: 'EAABwzTestMetaPageAccessToken1234567890QWERTY',
-    metaPageId: '10987654321',
+    metaPageId: testPageId,
     metaPageName: 'Page Pilot Store Tunis'
   });
   const updateRes = await request({
@@ -170,7 +171,7 @@ async function run() {
   if (!updatedConfig.metaTokenConfigured || !updatedConfig.metaTokenMasked.startsWith('EAABwz')) {
     throw new Error('Meta Token not properly masked or configured');
   }
-  if (updatedConfig.metaPageId !== '10987654321' || updatedConfig.metaPageName !== 'Page Pilot Store Tunis') {
+  if (updatedConfig.metaPageId !== testPageId || updatedConfig.metaPageName !== 'Page Pilot Store Tunis') {
     throw new Error('Meta Page ID or Name mismatch');
   }
   console.log('-> SUCCESS: Keys are securely stored and masked with prefix preservation!');
@@ -188,7 +189,7 @@ async function run() {
   });
   console.log('XML Response Status:', getKeysXmlRes.statusCode);
   console.log('XML Body:', getKeysXmlRes.body);
-  if (!getKeysXmlRes.body.includes('<aiProvider>gemini</aiProvider>') || !getKeysXmlRes.body.includes('<metaPageId>10987654321</metaPageId>')) {
+  if (!getKeysXmlRes.body.includes('<aiProvider>gemini</aiProvider>') || !getKeysXmlRes.body.includes(`<metaPageId>${testPageId}</metaPageId>`)) {
     throw new Error('XML serialization failed');
   }
 
@@ -225,7 +226,7 @@ async function run() {
   });
   console.log('Connected Pages Status:', pagesRes.statusCode);
   console.log('Connected Pages XML:', pagesRes.body);
-  if (!pagesRes.body.includes('10987654321') || !pagesRes.body.includes('Page Pilot Store Tunis')) {
+  if (!pagesRes.body.includes(testPageId) || !pagesRes.body.includes('Page Pilot Store Tunis')) {
     throw new Error('Facebook Page not connected in meta_pages repository');
   }
 
