@@ -31,6 +31,74 @@ const htmlContent = `<!DOCTYPE html>
     line-height: 1.35;
   }
 
+  @media screen {
+    body {
+      background: #02040a;
+      padding: 24px 0 60px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .slide {
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+    }
+    .screen-nav {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 30px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+    }
+    .screen-nav button {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f1f5f9;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .screen-nav button:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .screen-nav span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+  }
+
+  @media print {
+    body {
+      background: transparent;
+      padding: 0;
+    }
+    .slide {
+      box-shadow: none;
+      border-radius: 0;
+    }
+    .screen-nav {
+      display: none !important;
+    }
+  }
+
   .slide {
     width: 297mm;
     height: 210mm;
@@ -1840,6 +1908,69 @@ cipher.init(Cipher.ENCRYPT_MODE, masterKey, spec);
   </div>
 </section>
 
+<!-- Barre de navigation écran interactif (masquée à l'impression / PDF) -->
+<div class="screen-nav">
+  <button onclick="prevSlide()">&#8592; Précédent</button>
+  <span id="slideCounter">1 / 15</span>
+  <button onclick="nextSlide()">Suivant &#8594;</button>
+  <button onclick="toggleFullscreen()" style="background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #38bdf8;">Plein Écran (F)</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let currentSlide = 0;
+
+  function updateSlide(index) {
+    if (index < 0 || index >= slides.length) return;
+    currentSlide = index;
+    slides[currentSlide].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('slideCounter').textContent = (currentSlide + 1) + ' / ' + slides.length;
+  }
+
+  function nextSlide() { updateSlide(currentSlide + 1); }
+  function prevSlide() { updateSlide(currentSlide - 1); }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault();
+      nextSlide();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      prevSlide();
+    } else if (e.key === 'f' || e.key === 'F') {
+      toggleFullscreen();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      updateSlide(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      updateSlide(slides.length - 1);
+    }
+  });
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const index = Array.from(slides).indexOf(entry.target);
+        if (index !== -1) {
+          currentSlide = index;
+          document.getElementById('slideCounter').textContent = (currentSlide + 1) + ' / ' + slides.length;
+        }
+      }
+    });
+  }, { threshold: 0.5 });
+
+  slides.forEach(s => observer.observe(s));
+</script>
+
 </body>
 </html>
 `;
@@ -1881,3 +2012,4 @@ generate().catch(err => {
   console.error('ERROR generating PDF:', err);
   process.exit(1);
 });
+
