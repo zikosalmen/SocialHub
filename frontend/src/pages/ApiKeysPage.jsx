@@ -5,8 +5,20 @@ import {
   AlertCircle, ExternalLink, HelpCircle, Save, Play, ShieldCheck,
   ChevronDown, ChevronUp, Copy, Check, Info, Cpu, Layers,
   ChevronLeft, ChevronRight, Pause, MousePointer, ShieldAlert,
-  ArrowRight, Globe, Lock, Terminal, Wrench
+  ArrowRight, Globe, Lock, Terminal, Wrench, ZoomIn
 } from 'lucide-react';
+
+// Import des images réelles de capture d'écran
+import metaStep1Img from '../assets/meta-step1-home.png';
+import metaStep2Img from '../assets/meta-step2-create-app.jpg';
+import metaStep3Img from '../assets/meta-step3-tools-menu.jpg';
+import metaStep4Img from '../assets/meta-step4-graph-explorer.jpg';
+import metaStep5Img from '../assets/meta-step5-generate-token.jpg';
+import metaStep6Img from '../assets/meta-step6-page-id.jpg';
+
+import geminiStep1Img from '../assets/gemini-step1-home.png';
+import geminiStep2Img from '../assets/gemini-step2-get-api-key.jpg';
+import geminiStep3Img from '../assets/gemini-step3-create-key.jpg';
 
 const FacebookIcon = ({ size = 18, color = 'currentColor' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -15,7 +27,7 @@ const FacebookIcon = ({ size = 18, color = 'currentColor' }) => (
 );
 
 // -------------------------------------------------------------
-// COMPOSANT CURSEUR ANIMÉ (ANIMATED MOUSE CURSOR)
+// COMPOSANT CURSEUR SOURIS ANIMÉ (ANIMATED MOUSE CURSOR)
 // -------------------------------------------------------------
 function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '#38bdf8' }) {
   return (
@@ -24,21 +36,21 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
       left: x,
       top: y,
       pointerEvents: 'none',
-      zIndex: 40,
+      zIndex: 50,
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'flex-start',
       animation: 'cursorClickAnim 2.4s infinite ease-in-out',
-      transition: 'left 0.4s ease, top 0.4s ease'
+      transition: 'left 0.4s cubic-bezier(0.4, 0, 0.2, 1), top 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
     }}>
       <div style={{ position: 'relative' }}>
-        {/* Curseur souris SVG haute précision */}
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 3px 8px rgba(0,0,0,0.75))' }}>
+        {/* Curseur souris SVG haute précision avec ombre portée */}
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.85))' }}>
           <path
             d="M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z"
             fill={color}
             stroke="#ffffff"
-            strokeWidth="1.5"
+            strokeWidth="1.6"
             strokeLinejoin="round"
           />
         </svg>
@@ -48,22 +60,23 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
 
       {label && (
         <div style={{
-          marginTop: '2px', marginLeft: '14px',
+          marginTop: '3px', marginLeft: '16px',
           background: 'rgba(15, 23, 42, 0.95)',
           border: `1.5px solid ${color}`,
           borderRadius: '8px',
-          padding: '4px 10px',
+          padding: '5px 12px',
           color: '#ffffff',
           fontSize: '11px',
           fontWeight: 700,
-          boxShadow: '0 6px 16px rgba(0,0,0,0.6)',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.7)',
           whiteSpace: 'nowrap',
           display: 'flex',
           alignItems: 'center',
           gap: '6px',
-          letterSpacing: '0.2px'
+          letterSpacing: '0.2px',
+          backdropFilter: 'blur(8px)'
         }}>
-          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: color, display: 'inline-block' }} />
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: color, display: 'inline-block' }} />
           {label}
         </div>
       )}
@@ -72,28 +85,29 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
 }
 
 // -------------------------------------------------------------
-// COMPOSANT CADRE NAVIGATEUR (BROWSER WINDOW FRAME)
+// COMPOSANT CADRE DE CAPTURE RÉELLE (REAL SCREENSHOT VIEWER)
 // -------------------------------------------------------------
-function BrowserFrame({ url, children }) {
+function RealScreenshotViewer({ imageSrc, alt, url, cursorX, cursorY, cursorLabel, cursorColor = '#38bdf8' }) {
+  const [isZoomed, setIsZoomed] = useState(false);
+
   return (
     <div style={{
-      borderRadius: '12px',
+      borderRadius: '14px',
       overflow: 'hidden',
       background: '#090d16',
-      border: '1px solid rgba(255, 255, 255, 0.12)',
-      boxShadow: '0 12px 36px rgba(0, 0, 0, 0.45)',
+      border: '1px solid rgba(255, 255, 255, 0.14)',
+      boxShadow: '0 16px 40px rgba(0, 0, 0, 0.55)',
       position: 'relative',
-      minHeight: '340px',
       display: 'flex',
       flexDirection: 'column'
     }}>
       {/* Barre d'en-tête du navigateur */}
       <div style={{
         background: '#111827',
-        padding: '8px 14px',
+        padding: '9px 14px',
         display: 'flex',
         alignItems: 'center',
-        gap: '12px',
+        justifyContent: 'space-between',
         borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
       }}>
         {/* Boutons fenêtre */}
@@ -103,14 +117,14 @@ function BrowserFrame({ url, children }) {
           <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
         </div>
 
-        {/* Barre d'URL */}
+        {/* Barre d'URL officielle */}
         <div style={{
           flex: 1,
-          maxWidth: '520px',
+          maxWidth: '460px',
           margin: '0 auto',
           background: 'rgba(255, 255, 255, 0.05)',
           borderRadius: '6px',
-          padding: '4px 12px',
+          padding: '3px 12px',
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
@@ -121,11 +135,42 @@ function BrowserFrame({ url, children }) {
           <Lock size={12} color="#10b981" />
           <span style={{ color: '#e2e8f0', fontFamily: 'monospace' }}>{url}</span>
         </div>
+
+        {/* Badge Capture Réelle */}
+        <div style={{
+          fontSize: '10px', fontWeight: 700, color: '#38bdf8',
+          background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.3)',
+          padding: '2px 8px', borderRadius: '12px'
+        }}>
+          Capture Réelle
+        </div>
       </div>
 
-      {/* Contenu visuel simulé */}
-      <div style={{ position: 'relative', flex: 1, padding: '20px', overflow: 'hidden' }}>
-        {children}
+      {/* Conteneur de l'image réelle avec Curseur Animé par-dessus */}
+      <div style={{
+        position: 'relative',
+        width: '100%',
+        height: '360px',
+        background: '#070a12',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}>
+        <img
+          src={imageSrc}
+          alt={alt}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            objectPosition: 'top center',
+            display: 'block'
+          }}
+        />
+
+        {/* Curseur Animé positionné précisément sur l'action de l'image */}
+        <AnimatedCursor x={cursorX} y={cursorY} label={cursorLabel} color={cursorColor} />
       </div>
     </div>
   );
@@ -298,23 +343,23 @@ export default function ApiKeysPage() {
 
   // Liste des étapes pour Meta Graph API
   const metaStepsList = [
-    { num: 1, title: 'Connexion Meta Dev' },
+    { num: 1, title: 'Portail Meta Dev' },
     { num: 2, title: 'Créer App Entreprise' },
-    { num: 3, title: 'Explorateur Graph API' },
+    { num: 3, title: 'Menu Outils' },
     { num: 4, title: 'Sélection Page & Permissions' },
-    { num: 5, title: 'Générer Page Token (EAA...)' },
+    { num: 5, title: 'Générer Jeton (EAA...)' },
     { num: 6, title: 'Trouver Page ID' }
   ];
 
   // Liste des étapes pour Gemini API
   const geminiStepsList = [
     { num: 1, title: 'Google AI Studio' },
-    { num: 2, title: 'Menu "Get API key"' },
+    { num: 2, title: 'Menu Get API key' },
     { num: 3, title: 'Créer & Copier Clé' }
   ];
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '32px' }}>
+    <div style={{ maxWidth: '1240px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '32px' }}>
       
       {/* Header */}
       <div>
@@ -331,10 +376,10 @@ export default function ApiKeysPage() {
               </div>
               <div>
                 <h1 style={{ fontSize: '24px', fontWeight: 800, color: '#f8fafc', margin: 0, letterSpacing: '-0.3px' }}>
-                  Configuration des Clés API & Guides Interactifs
+                  Configuration des Clés API & Guides Illustrés
                 </h1>
                 <p style={{ color: '#94a3b8', fontSize: '13px', margin: '4px 0 0' }}>
-                  Renseignez vos deux clés (IA Gemini & Meta Facebook Graph API) avec le guide visuel animé pas-à-pas.
+                  Connectez l'IA Google Gemini et Meta Facebook Graph API avec de véritables captures d'écran et curseur animé.
                 </p>
               </div>
             </div>
@@ -485,7 +530,7 @@ export default function ApiKeysPage() {
                     }}
                     style={{ background: 'none', border: 'none', color: '#a5b4fc', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'underline' }}
                   >
-                    <HelpCircle size={13} /> Voir le guide visuel animé
+                    <HelpCircle size={13} /> Voir les captures réelles annotées
                   </button>
                 </div>
                 <div style={{ position: 'relative' }}>
@@ -610,7 +655,7 @@ export default function ApiKeysPage() {
                   }}
                   style={{ background: 'none', border: 'none', color: '#38bdf8', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', textDecoration: 'underline' }}
                 >
-                  <HelpCircle size={13} /> Voir le guide visuel animé
+                  <HelpCircle size={13} /> Voir les captures réelles annotées
                 </button>
               </div>
               <div style={{ position: 'relative' }}>
@@ -716,7 +761,7 @@ export default function ApiKeysPage() {
       </div>
 
       {/* =========================================================================
-          SECTION 3 : GUIDES VISUELS INTERACTIFS AVEC IMAGES & CURSEUR ANIMÉ
+          SECTION 3 : GUIDES VISUELS AVEC VRAIES CAPTURES D'ÉCRAN & CURSEUR ANIMÉ
           ========================================================================= */}
       <div id="guides-section" style={{
         background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.7) 0%, rgba(7, 10, 18, 0.9) 100%)',
@@ -743,7 +788,7 @@ export default function ApiKeysPage() {
               }}
             >
               <FacebookIcon size={18} color={activeTab === 'meta-guide' ? '#38bdf8' : '#94a3b8'} />
-              Guide Visuel Animé : Jeton Meta Graph API Facebook
+              Captures Réelles : Jeton Meta Graph API Facebook
             </button>
             <button
               onClick={() => { setActiveTab('gemini-guide'); setGeminiStep(1); }}
@@ -756,7 +801,7 @@ export default function ApiKeysPage() {
               }}
             >
               <Sparkles size={18} color={activeTab === 'gemini-guide' ? '#a5b4fc' : '#94a3b8'} />
-              Guide Visuel Animé : Clé Google Gemini (Gratuit)
+              Captures Réelles : Clé Google Gemini (Gratuit)
             </button>
           </div>
 
@@ -780,7 +825,7 @@ export default function ApiKeysPage() {
         </div>
 
         {/* -------------------------------------------------------------------
-            ONGLET 1 : GUIDE META GRAPH API (6 ÉTAPES VISUELLES & CURSEUR ANIMÉ)
+            ONGLET 1 : GUIDE META GRAPH API (6 ÉTAPES AVEC VRAIES IMAGES & CURSEUR ANIMÉ)
             ------------------------------------------------------------------- */}
         {activeTab === 'meta-guide' && (
           <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -822,301 +867,85 @@ export default function ApiKeysPage() {
               })}
             </div>
 
-            {/* Zone Principale : Simulateur Visuel avec Curseur Animé */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', gap: '24px', alignItems: 'stretch' }}>
+            {/* Zone Principale : Vraie Image avec Curseur Animé */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', gap: '24px', alignItems: 'stretch' }}>
               
-              {/* Colonne Gauche : Écran Visuel Interactif (Mockup avec Curseur Animé) */}
+              {/* Colonne Gauche : Vraie Capture d'Écran avec Curseur Animé */}
               <div>
-                {/* Étape 1 : Connexion Meta Dev */}
                 {metaStep === 1 && (
-                  <BrowserFrame url="https://developers.facebook.com">
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '18px' }}>
-                      {/* Simulated Meta Header */}
-                      <div style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        padding: '12px 18px', background: '#1e293b', borderRadius: '10px',
-                        border: '1px solid rgba(255,255,255,0.08)'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <span style={{ fontSize: '18px', fontWeight: 800, color: '#38bdf8' }}>∞ Meta</span>
-                          <span style={{ fontSize: '12px', color: '#94a3b8', borderLeft: '1px solid rgba(255,255,255,0.15)', paddingLeft: '10px' }}>for Developers</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                          <span style={{ fontSize: '12px', color: '#cbd5e1' }}>Docs</span>
-                          <span style={{ fontSize: '12px', color: '#cbd5e1' }}>Outils</span>
-                          {/* Cible cliquée : Bouton Mes Applications */}
-                          <div style={{
-                            padding: '8px 16px', borderRadius: '8px',
-                            background: '#2563eb', color: '#ffffff', fontSize: '12px', fontWeight: 700,
-                            animation: 'buttonPulseHighlight 2.4s infinite ease-in-out',
-                            border: '1px solid rgba(255,255,255,0.3)'
-                          }}>
-                            Mes applications
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Simulated Hero Banner */}
-                      <div style={{
-                        padding: '30px 24px', background: 'linear-gradient(135deg, rgba(37,99,235,0.15) 0%, rgba(56,189,248,0.08) 100%)',
-                        borderRadius: '12px', border: '1px solid rgba(56,189,248,0.2)', textAlign: 'center'
-                      }}>
-                        <h4 style={{ margin: '0 0 8px', fontSize: '17px', color: '#f8fafc', fontWeight: 700 }}>
-                          Construisez avec la plateforme Meta
-                        </h4>
-                        <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>
-                          Connectez vos pages Facebook, Messenger et WhatsApp à vos automatisations IA.
-                        </p>
-                      </div>
-
-                      {/* Curseur animé pointant sur "Mes applications" */}
-                      <AnimatedCursor x="78%" y="15px" label="1. Cliquer sur Mes applications" color="#38bdf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={metaStep1Img}
+                    alt="Capture d'écran réelle Meta for Developers"
+                    url="https://developers.facebook.com"
+                    cursorX="90%"
+                    cursorY="12px"
+                    cursorLabel="1. Se connecter et ouvrir Mes Apps"
+                    cursorColor="#38bdf8"
+                  />
                 )}
 
-                {/* Étape 2 : Créer App Entreprise */}
                 {metaStep === 2 && (
-                  <BrowserFrame url="https://developers.facebook.com/apps/create">
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '16px' }}>
-                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>
-                        Sélectionnez un type d'application :
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                        {/* Option 1 : Consommateur */}
-                        <div style={{
-                          padding: '14px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)',
-                          border: '1px solid rgba(255,255,255,0.08)', opacity: 0.6
-                        }}>
-                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#94a3b8' }}>Consommateur</div>
-                          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>Connexion utilisateur grand public</div>
-                        </div>
-
-                        {/* Option 2 : Entreprise (CIBLÉE PAR LE CURSEUR) */}
-                        <div style={{
-                          padding: '14px', borderRadius: '10px', background: 'rgba(56,189,248,0.12)',
-                          border: '2px solid #38bdf8', animation: 'targetGlowPulse 2.4s infinite ease-in-out'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <span style={{ fontSize: '13px', fontWeight: 700, color: '#38bdf8' }}>✓ Entreprise (Business)</span>
-                            <span style={{ fontSize: '10px', background: '#38bdf8', color: '#070a12', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>RECOMMANDÉ</span>
-                          </div>
-                          <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '6px' }}>
-                            Gestion des Pages Facebook, publication de posts et messagerie automatisée.
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Nom de l'application */}
-                      <div style={{
-                        marginTop: '8px', padding: '12px', background: 'rgba(255,255,255,0.03)',
-                        borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)'
-                      }}>
-                        <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Nom de l'application :</div>
-                        <div style={{ fontSize: '13px', color: '#38bdf8', fontFamily: 'monospace' }}>PagePilot-Integration</div>
-                      </div>
-
-                      {/* Bouton Suivant */}
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'auto' }}>
-                        <div style={{
-                          padding: '8px 20px', borderRadius: '8px', background: '#2563eb',
-                          color: '#ffffff', fontSize: '12px', fontWeight: 700
-                        }}>
-                          Suivant &gt;
-                        </div>
-                      </div>
-
-                      {/* Curseur animé pointant sur la carte Entreprise */}
-                      <AnimatedCursor x="65%" y="60px" label="2. Sélectionner Entreprise" color="#38bdf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={metaStep2Img}
+                    alt="Capture d'écran réelle Assistant Créer une app Meta"
+                    url="https://developers.facebook.com/apps/create"
+                    cursorX="48%"
+                    cursorY="45%"
+                    cursorLabel="2. Sélectionner le type 'Business' (Entreprise)"
+                    cursorColor="#38bdf8"
+                  />
                 )}
 
-                {/* Étape 3 : Explorateur Graph API */}
                 {metaStep === 3 && (
-                  <BrowserFrame url="https://developers.facebook.com/tools/explorer">
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '16px' }}>
-                      {/* Nav avec Outils ouvert */}
-                      <div style={{
-                        display: 'flex', alignItems: 'center', gap: '20px',
-                        padding: '10px 16px', background: '#1e293b', borderRadius: '8px'
-                      }}>
-                        <span style={{ fontSize: '12px', color: '#94a3b8' }}>Mes Apps</span>
-                        <span style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 700, borderBottom: '2px solid #38bdf8', paddingBottom: '4px' }}>
-                          Outils ▾
-                        </span>
-                        <span style={{ fontSize: '12px', color: '#94a3b8' }}>Documentation</span>
-                      </div>
-
-                      {/* Menu déroulant Outils simulé */}
-                      <div style={{
-                        width: '280px', background: '#0f172a', borderRadius: '10px',
-                        border: '1px solid rgba(255,255,255,0.15)', padding: '8px',
-                        boxShadow: '0 12px 30px rgba(0,0,0,0.6)'
-                      }}>
-                        <div style={{ padding: '8px 12px', fontSize: '12px', color: '#94a3b8' }}>Débogueur de partage</div>
-                        {/* Cible surbrillance : Explorateur Graph API */}
-                        <div style={{
-                          padding: '10px 12px', fontSize: '12px', color: '#ffffff', background: 'rgba(56,189,248,0.2)',
-                          borderRadius: '6px', fontWeight: 700, border: '1px solid #38bdf8',
-                          animation: 'buttonPulseHighlight 2.4s infinite ease-in-out',
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-                        }}>
-                          <span>⚡ Explorateur Graph API</span>
-                          <span style={{ fontSize: '10px', color: '#38bdf8' }}>Ouvrir</span>
-                        </div>
-                        <div style={{ padding: '8px 12px', fontSize: '12px', color: '#94a3b8' }}>Débogueur de jeton d'accès</div>
-                      </div>
-
-                      {/* Curseur animé sur "Explorateur Graph API" */}
-                      <AnimatedCursor x="120px" y="85px" label="3. Cliquer sur Explorateur Graph API" color="#38bdf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={metaStep3Img}
+                    alt="Capture d'écran réelle Menu Outils Meta"
+                    url="https://developers.facebook.com/tools/explorer"
+                    cursorX="54%"
+                    cursorY="14px"
+                    cursorLabel="3. Ouvrir Outils > Explorateur Graph API"
+                    cursorColor="#38bdf8"
+                  />
                 )}
 
-                {/* Étape 4 : Sélection Page & Permissions */}
                 {metaStep === 4 && (
-                  <BrowserFrame url="https://developers.facebook.com/tools/explorer/?method=GET">
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: '14px', height: '100%' }}>
-                      {/* Panneau gauche : Requête */}
-                      <div style={{
-                        background: 'rgba(255,255,255,0.02)', borderRadius: '10px',
-                        border: '1px solid rgba(255,255,255,0.08)', padding: '12px'
-                      }}>
-                        <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '8px' }}>Requête Graph API :</div>
-                        <div style={{
-                          display: 'flex', alignItems: 'center', gap: '8px',
-                          background: '#0f172a', padding: '6px 10px', borderRadius: '6px',
-                          border: '1px solid rgba(255,255,255,0.1)', fontSize: '12px', fontFamily: 'monospace'
-                        }}>
-                          <span style={{ color: '#38bdf8', fontWeight: 700 }}>GET</span>
-                          <span style={{ color: '#f8fafc' }}>/v27.0/me/accounts</span>
-                        </div>
-                      </div>
-
-                      {/* Panneau droit : Sélection de Page & Permissions */}
-                      <div style={{
-                        background: 'rgba(255,255,255,0.03)', borderRadius: '10px',
-                        border: '1px solid rgba(56,189,248,0.3)', padding: '14px',
-                        display: 'flex', flexDirection: 'column', gap: '10px'
-                      }}>
-                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8' }}>UTILISATEUR OU PAGE :</div>
-                        
-                        {/* Sélecteur de page Facebook ciblé */}
-                        <div style={{
-                          padding: '8px 10px', borderRadius: '6px', background: 'rgba(56,189,248,0.15)',
-                          border: '1.5px solid #38bdf8', color: '#ffffff', fontSize: '12px', fontWeight: 700,
-                          animation: 'targetGlowPulse 2.4s infinite ease-in-out'
-                        }}>
-                          🚩 Ma Boutique Facebook
-                        </div>
-
-                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', marginTop: '6px' }}>AUTORISATIONS :</div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <span style={{ fontSize: '10px', color: '#34d399', background: 'rgba(16,185,129,0.1)', padding: '2px 6px', borderRadius: '4px' }}>✓ pages_show_list</span>
-                          <span style={{ fontSize: '10px', color: '#34d399', background: 'rgba(16,185,129,0.1)', padding: '2px 6px', borderRadius: '4px' }}>✓ pages_read_engagement</span>
-                          <span style={{ fontSize: '10px', color: '#34d399', background: 'rgba(16,185,129,0.1)', padding: '2px 6px', borderRadius: '4px' }}>✓ pages_manage_posts</span>
-                          <span style={{ fontSize: '10px', color: '#34d399', background: 'rgba(16,185,129,0.1)', padding: '2px 6px', borderRadius: '4px' }}>✓ pages_messaging</span>
-                        </div>
-                      </div>
-
-                      {/* Curseur animé sur le sélecteur de page */}
-                      <AnimatedCursor x="58%" y="45px" label="4. Choisir la Page (non profil personnel)" color="#38bdf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={metaStep4Img}
+                    alt="Capture d'écran réelle Graph API Explorer Page et Permissions"
+                    url="https://developers.facebook.com/tools/explorer"
+                    cursorX="80%"
+                    cursorY="46%"
+                    cursorLabel="4. Choisir la Page Facebook & 4 Permissions"
+                    cursorColor="#38bdf8"
+                  />
                 )}
 
-                {/* Étape 5 : Générer Page Token */}
                 {metaStep === 5 && (
-                  <BrowserFrame url="https://developers.facebook.com/tools/explorer">
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '18px', justifyContent: 'center' }}>
-                      <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '12px' }}>
-                          Générez le jeton d'accès réservé à votre Page Facebook :
-                        </div>
-
-                        {/* Bouton bleu clignotant Générer un jeton */}
-                        <div style={{
-                          display: 'inline-flex', alignItems: 'center', gap: '8px',
-                          padding: '12px 28px', borderRadius: '10px',
-                          background: 'linear-gradient(135deg, #2563eb, #38bdf8)',
-                          color: '#ffffff', fontSize: '13px', fontWeight: 800,
-                          animation: 'buttonPulseHighlight 2.4s infinite ease-in-out',
-                          boxShadow: '0 0 25px rgba(56,189,248,0.4)', border: '1px solid rgba(255,255,255,0.4)'
-                        }}>
-                          ⚡ Générer un jeton d'accès (Generate Access Token)
-                        </div>
-                      </div>
-
-                      {/* Jeton généré qui apparaît */}
-                      <div style={{
-                        background: '#0f172a', borderRadius: '10px', padding: '14px',
-                        border: '1.5px solid #10b981', display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-                      }}>
-                        <div>
-                          <div style={{ fontSize: '11px', color: '#34d399', fontWeight: 700, marginBottom: '2px' }}>
-                            ✓ JETON DE PAGE GÉNÉRÉ :
-                          </div>
-                          <div style={{ fontSize: '13px', color: '#f8fafc', fontFamily: 'monospace' }}>
-                            EAABwz98AZA78BO...K9876QWE
-                          </div>
-                        </div>
-                        <span style={{ fontSize: '11px', background: '#10b981', color: '#070a12', padding: '4px 10px', borderRadius: '6px', fontWeight: 800 }}>
-                          Copier
-                        </span>
-                      </div>
-
-                      {/* Curseur animé sur le bouton Générer */}
-                      <AnimatedCursor x="48%" y="35px" label="5. Cliquer pour Générer le Jeton" color="#38bdf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={metaStep5Img}
+                    alt="Capture d'écran réelle Générer le Jeton de Page"
+                    url="https://developers.facebook.com/tools/explorer"
+                    cursorX="80%"
+                    cursorY="76%"
+                    cursorLabel="5. Clic sur 'Generate Access Token'"
+                    cursorColor="#38bdf8"
+                  />
                 )}
 
-                {/* Étape 6 : Trouver Page ID */}
                 {metaStep === 6 && (
-                  <BrowserFrame url="https://www.facebook.com/maboutique">
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '14px' }}>
-                      {/* Entête de page Facebook */}
-                      <div style={{
-                        display: 'flex', alignItems: 'center', gap: '14px',
-                        padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '10px'
-                      }}>
-                        <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>
-                          BP
-                        </div>
-                        <div>
-                          <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>Boutique Officielle Facebook</div>
-                          <div style={{ fontSize: '11px', color: '#94a3b8' }}>facebook.com/profile.php?id=10987654321</div>
-                        </div>
-                      </div>
-
-                      {/* Onglet À Propos & Transparence */}
-                      <div style={{
-                        background: '#0f172a', borderRadius: '10px', padding: '16px',
-                        border: '1.5px solid #38bdf8', animation: 'targetGlowPulse 2.4s infinite ease-in-out'
-                      }}>
-                        <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Transparence de la page :</div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span style={{ fontSize: '13px', fontWeight: 600, color: '#cbd5e1' }}>Identifiant de la page (Page ID) :</span>
-                          <span style={{
-                            fontSize: '14px', fontWeight: 800, color: '#38bdf8', fontFamily: 'monospace',
-                            background: 'rgba(56,189,248,0.15)', padding: '4px 12px', borderRadius: '6px',
-                            border: '1px solid #38bdf8'
-                          }}>
-                            10987654321
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Curseur animé sur le Page ID */}
-                      <AnimatedCursor x="70%" y="115px" label="6. Copier le Page ID dans PagePilot" color="#38bdf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={metaStep6Img}
+                    alt="Capture d'écran réelle Facebook Page ID Transparence"
+                    url="https://www.facebook.com/PagePilotOfficial"
+                    cursorX="36%"
+                    cursorY="80%"
+                    cursorLabel="6. Copier l'ID numérique de votre Page"
+                    cursorColor="#38bdf8"
+                  />
                 )}
               </div>
 
-              {/* Colonne Droite : Explications Détaillées & Actions */}
+              {/* Colonne Droite : Explications Pédagogiques Détaillées */}
               <div style={{
                 background: 'rgba(255,255,255,0.02)',
                 border: '1px solid rgba(255,255,255,0.08)',
@@ -1133,22 +962,22 @@ export default function ApiKeysPage() {
                       {metaStep}
                     </span>
                     <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#f8fafc' }}>
-                      {metaStep === 1 && "1. Accéder à Meta for Developers"}
-                      {metaStep === 2 && "2. Créer une Application Type 'Entreprise'"}
-                      {metaStep === 3 && "3. Ouvrir l'Explorateur Graph API"}
-                      {metaStep === 4 && "4. Sélectionner la Page & les Permissions"}
-                      {metaStep === 5 && "5. Générer le Jeton de Page (EAA...)"}
-                      {metaStep === 6 && "6. Récupérer l'ID de votre Page"}
+                      {metaStep === 1 && "1. Accéder au Portail Meta for Developers"}
+                      {metaStep === 2 && "2. Créer une Application Type 'Business'"}
+                      {metaStep === 3 && "3. Accéder à l'Explorateur Graph API"}
+                      {metaStep === 4 && "4. Sélectionner la Page & Ajouter les Permissions"}
+                      {metaStep === 5 && "5. Générer le Page Access Token (EAA...)"}
+                      {metaStep === 6 && "6. Récupérer l'ID de votre Page Facebook"}
                     </h3>
                   </div>
 
                   <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.6, margin: '0 0 16px' }}>
-                    {metaStep === 1 && "Connectez-vous sur developers.facebook.com avec le compte Facebook propriétaire ou administrateur de votre Page Facebook, puis cliquez sur 'Mes applications' en haut à droite."}
-                    {metaStep === 2 && "Créez une nouvelle application et choisissez impérativement le type 'Entreprise' (Business). Ce type débloque les permissions de gestion des Pages et de messagerie automatique Messenger."}
-                    {metaStep === 3 && "Dans la barre supérieure, ouvrez le menu 'Outils' puis cliquez sur 'Explorateur Graph API'. Cet outil officiel permet de générer des jetons d'accès autorisés pour vos pages."}
-                    {metaStep === 4 && "Dans le panneau de droite de l'Explorateur Graph API, ouvrez le menu 'Utilisateur ou Page' et sélectionnez obligatoirement votre Page Facebook (et non votre profil personnel). Ajoutez les 4 permissions listées ci-dessous."}
-                    {metaStep === 5 && "Cliquez sur le bouton bleu 'Générer un jeton d'accès' (Generate Access Token) et acceptez la demande d'autorisation Facebook. Le jeton commence par 'EAA...'."}
-                    {metaStep === 6 && "Rendez-vous sur votre Page Facebook > Onglet À Propos > Transparence de la page (ou dans l'URL de votre page) pour copier votre identifiant numérique de Page."}
+                    {metaStep === 1 && "Rendez-vous sur le site officiel developers.facebook.com. Connectez-vous avec le compte Facebook administrateur de votre Page Facebook commerciale, puis cliquez sur 'Mes applications' en haut à droite."}
+                    {metaStep === 2 && "Créez une application et sélectionnez impérativement le type 'Business' (Entreprise). C'est le seul type autorisant la gestion des Pages Facebook, les publications automatiques et la messagerie Messenger."}
+                    {metaStep === 3 && "Dans la barre de menu supérieure, cliquez sur 'Outils' (Tools) puis choisissez 'Explorateur Graph API' (Graph API Explorer). C'est l'environnement officiel Meta pour manipuler l'API."}
+                    {metaStep === 4 && "Dans le volet latéral droit, sous 'User or Page', sélectionnez obligatoirement votre Page Facebook (et non votre profil personnel). Ajoutez ensuite les 4 permissions requises ci-dessous."}
+                    {metaStep === 5 && "Cliquez sur le bouton bleu 'Generate Access Token'. Validez la fenêtre de confirmation Facebook. Le jeton d'accès débutant par 'EAA...' s'affiche dans la zone de texte : copiez-le !"}
+                    {metaStep === 6 && "Sur Facebook, accédez à votre Page > Section 'À propos' > 'Transparence de la page' pour trouver votre numéro de Page ID (ex: 10987654321). Collez-le avec votre jeton dans le formulaire ci-dessus."}
                   </p>
 
                   {/* Boutons de copie rapide pour l'étape 4 */}
@@ -1185,7 +1014,7 @@ export default function ApiKeysPage() {
                   }}>
                     <Info size={16} color="#38bdf8" style={{ flexShrink: 0, marginTop: '2px' }} />
                     <div style={{ fontSize: '12px', color: '#cbd5e1', lineHeight: 1.5 }}>
-                      <strong>Astuce Pro :</strong> Une fois le jeton généré, vous pouvez le prolonger en jeton de 60 jours via le <a href="https://developers.facebook.com/tools/debug/accesstoken" target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>Débogueur de jeton d'accès</a>.
+                      <strong>Astuce Pro :</strong> Les jetons de test expirent en quelques heures. Prolongez votre jeton à 60 jours via le <a href="https://developers.facebook.com/tools/debug/accesstoken" target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>Débogueur de jeton d'accès</a>.
                     </div>
                   </div>
                 </div>
@@ -1215,7 +1044,7 @@ export default function ApiKeysPage() {
                       color: '#38bdf8', fontSize: '12px', fontWeight: 600, textDecoration: 'none'
                     }}
                   >
-                    Ouvrir Meta Dev <ExternalLink size={13} />
+                    Ouvrir Graph Explorer <ExternalLink size={13} />
                   </a>
 
                   <button
@@ -1240,7 +1069,7 @@ export default function ApiKeysPage() {
         )}
 
         {/* -------------------------------------------------------------------
-            ONGLET 2 : GUIDE GOOGLE GEMINI (3 ÉTAPES VISUELLES & CURSEUR ANIMÉ)
+            ONGLET 2 : GUIDE GOOGLE GEMINI (3 ÉTAPES AVEC VRAIES IMAGES & CURSEUR ANIMÉ)
             ------------------------------------------------------------------- */}
         {activeTab === 'gemini-guide' && (
           <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -1282,127 +1111,45 @@ export default function ApiKeysPage() {
               })}
             </div>
 
-            {/* Zone Principale : Simulateur Visuel Gemini avec Curseur Animé */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', gap: '24px', alignItems: 'stretch' }}>
+            {/* Zone Principale : Vraies Images Google AI Studio avec Curseur Animé */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', gap: '24px', alignItems: 'stretch' }}>
               
-              {/* Colonne Gauche : Mockup Interactif Google AI Studio */}
+              {/* Colonne Gauche : Vraies Captures d'Écran Google AI Studio */}
               <div>
-                {/* Étape 1 : Connexion Google AI Studio */}
                 {geminiStep === 1 && (
-                  <BrowserFrame url="https://aistudio.google.com">
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '18px', justifyContent: 'center', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <Sparkles size={28} color="#818cf8" />
-                        <span style={{ fontSize: '20px', fontWeight: 800, color: '#f8fafc' }}>Google AI Studio</span>
-                      </div>
-                      <div style={{ fontSize: '13px', color: '#94a3b8', textAlign: 'center', maxWidth: '380px' }}>
-                        Plateforme officielle Google pour prototyper et obtenir vos clés d'API Gemini gratuitement.
-                      </div>
-
-                      {/* Bouton de connexion Google */}
-                      <div style={{
-                        display: 'flex', alignItems: 'center', gap: '10px',
-                        padding: '10px 22px', borderRadius: '8px',
-                        background: '#ffffff', color: '#0f172a', fontSize: '13px', fontWeight: 700,
-                        animation: 'buttonPulseHighlight 2.4s infinite ease-in-out'
-                      }}>
-                        <Globe size={16} color="#2563eb" />
-                        Connexion avec votre compte Google
-                      </div>
-
-                      {/* Curseur animé sur le bouton de connexion */}
-                      <AnimatedCursor x="50%" y="150px" label="1. Se connecter avec Google" color="#818cf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={geminiStep1Img}
+                    alt="Capture réelle Google AI Studio Homepage"
+                    url="https://aistudio.google.com"
+                    cursorX="90%"
+                    cursorY="12px"
+                    cursorLabel="1. Se connecter avec votre compte Google"
+                    cursorColor="#818cf8"
+                  />
                 )}
 
-                {/* Étape 2 : Menu Get API key */}
                 {geminiStep === 2 && (
-                  <BrowserFrame url="https://aistudio.google.com/app/apikey">
-                    <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: '14px', height: '100%' }}>
-                      {/* Sidebar gauche AI Studio */}
-                      <div style={{
-                        background: 'rgba(255,255,255,0.02)', borderRadius: '8px',
-                        padding: '10px', display: 'flex', flexDirection: 'column', gap: '6px'
-                      }}>
-                        <div style={{ fontSize: '11px', color: '#64748b', padding: '4px' }}>NAVIGATION</div>
-                        <div style={{ padding: '6px 10px', fontSize: '12px', color: '#94a3b8' }}>Prompts</div>
-                        
-                        {/* Cible : Get API key */}
-                        <div style={{
-                          padding: '8px 10px', borderRadius: '6px',
-                          background: 'rgba(129,140,248,0.2)', color: '#ffffff',
-                          fontSize: '12px', fontWeight: 700, border: '1.5px solid #818cf8',
-                          animation: 'targetGlowPulse 2.4s infinite ease-in-out',
-                          display: 'flex', alignItems: 'center', gap: '6px'
-                        }}>
-                          <KeyRound size={13} color="#a5b4fc" />
-                          Get API key
-                        </div>
-
-                        <div style={{ padding: '6px 10px', fontSize: '12px', color: '#94a3b8' }}>Tuning</div>
-                      </div>
-
-                      {/* Contenu principal */}
-                      <div style={{
-                        background: '#0f172a', borderRadius: '8px', padding: '16px',
-                        border: '1px solid rgba(255,255,255,0.08)'
-                      }}>
-                        <div style={{ fontSize: '15px', fontWeight: 700, color: '#f8fafc', marginBottom: '8px' }}>
-                          Clés d'API Gemini
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                          Générez des clés d'accès compatibles avec les modèles Gemini 1.5 Flash et Gemini 2.0.
-                        </div>
-                      </div>
-
-                      {/* Curseur animé sur le bouton Get API key */}
-                      <AnimatedCursor x="75px" y="70px" label="2. Cliquer sur Get API key" color="#818cf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={geminiStep2Img}
+                    alt="Capture réelle Google AI Studio Get API key"
+                    url="https://aistudio.google.com/app/apikey"
+                    cursorX="110px"
+                    cursorY="41%"
+                    cursorLabel="2. Clic sur 'Get API key' dans le menu"
+                    cursorColor="#818cf8"
+                  />
                 )}
 
-                {/* Étape 3 : Créer et copier la clé */}
                 {geminiStep === 3 && (
-                  <BrowserFrame url="https://aistudio.google.com/app/apikey">
-                    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '18px', justifyContent: 'center' }}>
-                      <div style={{ textAlign: 'center' }}>
-                        {/* Bouton Créer une clé */}
-                        <div style={{
-                          display: 'inline-flex', alignItems: 'center', gap: '8px',
-                          padding: '10px 22px', borderRadius: '8px',
-                          background: '#818cf8', color: '#070a12', fontSize: '13px', fontWeight: 800,
-                          animation: 'buttonPulseHighlight 2.4s infinite ease-in-out'
-                        }}>
-                          + Create API key in new project
-                        </div>
-                      </div>
-
-                      {/* Boîte clé générée avec bouton Copier */}
-                      <div style={{
-                        background: '#0f172a', borderRadius: '10px', padding: '14px',
-                        border: '1.5px solid #818cf8', display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-                      }}>
-                        <div>
-                          <div style={{ fontSize: '11px', color: '#a5b4fc', fontWeight: 700, marginBottom: '2px' }}>
-                            ✓ CLÉ GOOGLE GEMINI :
-                          </div>
-                          <div style={{ fontSize: '13px', color: '#f8fafc', fontFamily: 'monospace' }}>
-                            AIzaSyB3vX99...Z019Q
-                          </div>
-                        </div>
-                        <span style={{
-                          fontSize: '11px', background: '#818cf8', color: '#070a12',
-                          padding: '5px 12px', borderRadius: '6px', fontWeight: 800
-                        }}>
-                          Copy Key
-                        </span>
-                      </div>
-
-                      {/* Curseur animé sur la clé copiée */}
-                      <AnimatedCursor x="75%" y="125px" label="3. Copier et coller dans PagePilot" color="#818cf8" />
-                    </div>
-                  </BrowserFrame>
+                  <RealScreenshotViewer
+                    imageSrc={geminiStep3Img}
+                    alt="Capture réelle Google AI Studio Clé générée"
+                    url="https://aistudio.google.com/app/apikey"
+                    cursorX="34%"
+                    cursorY="44%"
+                    cursorLabel="3. Clic sur '+ Create API key' et Copier"
+                    cursorColor="#818cf8"
+                  />
                 )}
               </div>
 
@@ -1431,8 +1178,8 @@ export default function ApiKeysPage() {
 
                   <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.6, margin: '0 0 16px' }}>
                     {geminiStep === 1 && "Google met à disposition son infrastructure d'intelligence artificielle gratuitement sur aistudio.google.com. Connectez-vous avec n'importe quel compte Google."}
-                    {geminiStep === 2 && "Dans le menu latéral de gauche, cliquez sur 'Get API key'. Aucun moyen de paiement ni carte bancaire n'est requis pour profiter du quota gratuit."}
-                    {geminiStep === 3 && "Cliquez sur 'Create API key in new project', puis copiez la chaîne commençant par 'AIzaSy...'. Collez-la dans le formulaire 'Clé 1' ci-dessus pour activer Gemini Flash !"}
+                    {geminiStep === 2 && "Dans le menu latéral gauche, cliquez sur 'Get API key' (icône de clé). Aucun moyen de paiement ni carte bancaire n'est requis pour profiter du quota gratuit."}
+                    {geminiStep === 3 && "Cliquez sur '+ Create API key', puis copiez la chaîne commençant par 'AIzaSy...'. Collez-la dans le formulaire 'Clé 1' ci-dessus pour activer Gemini Flash immédiatement !"}
                   </p>
 
                   <div style={{
