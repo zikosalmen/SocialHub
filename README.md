@@ -44,9 +44,11 @@ Le projet a été modernisé vers une architecture **SOA RESTful** avec **échan
 * **Bases de Données & Imports Externes :**
   * **Fichiers Excel (.xlsx, .xls) :** Apache POI 6.0.0 avec protection anti-bombe Zip (`ExcelSecurityLimits`)
   * **Fichiers CSV :** Apache Commons CSV avec encodage UTF-8 et limitation DoS
-  * **MongoDB Atlas :** Connecteur REST via MongoDB Atlas Data API avec mapping de champs et types étendus (`$oid`, `$numberDecimal`)
-  * **Supabase :** Connecteur PostgREST avec authentification par clé API (`apikey` et `Bearer`)
-  * **Bases SQL :** JDBC direct sécurisé SSL (PostgreSQL, MySQL) avec inspection dynamique des tables/colonnes
+  * **Fichiers Dump SQL (.sql) :** Parseur de scripts SQL (`SqlDumpProductSource`), extraction des requêtes `INSERT INTO` (colonnes et valeurs) sans exécution SQL arbitraire
+  * **Fichiers Export MongoDB (.json, .jsonl, .mongo) :** Parseur de dumps MongoDB (`MongoDumpProductSource`), support des formats tableau JSON et JSON Lines (mongoexport), déballage automatique des types étendus BSON (`$oid`, `$numberDecimal`, `$numberInt`)
+  * **MongoDB Atlas (Cloud direct) :** Connecteur REST via MongoDB Atlas Data API avec mapping de champs et types étendus (`$oid`, `$numberDecimal`)
+  * **Supabase (Cloud direct) :** Connecteur PostgREST avec authentification par clé API (`apikey` et `Bearer`)
+  * **Bases SQL Serveur :** JDBC direct sécurisé SSL (PostgreSQL, MySQL) avec inspection dynamique des tables/colonnes
   * **APIs REST Externes :** Consommation d'endpoints JSON distants avec extraction par JSON Pointer
 * **Intelligence Artificielle :** Google Gemini Flash (recommandé), OpenAI GPT-4o, ou Simulateur Démo local ; RAG déterministe sur catalogue XML (Zéro-Hallucination)
 * **Frontend :** React 19, Vite JS, React Router 7, Axios, Lucide Icons, Glassmorphism UI, composant personnalisé `ModernSelect`
@@ -56,30 +58,40 @@ Le projet a été modernisé vers une architecture **SOA RESTful** avec **échan
 
 ## 3. Gestion du Catalogue & Liaison de Données (Nouveautés)
 
-Les clients peuvent alimenter leur catalogue de produits de 5 façons différentes :
+Les clients peuvent alimenter leur catalogue de produits de 7 façons différentes :
 
-### A. Fichier Excel (`.xlsx`, `.xls`) ou CSV
+### A. Fichiers Bureautiques (Excel `.xlsx`, `.xls` ou CSV)
 * Glisser-déposer de fichiers de catalogue contenant les produits.
 * **Colonnes obligatoires :** `id`, `name`, `category`, `price`, `currency`, `stock`.
 * **Colonnes optionnelles :** `discountedPrice`, `description`, `url`.
 * Prévisualisation instantanée (`/api/catalogues/preview/file`) avant injection définitive.
 * Protection anti-DoS intégrée : maximum 10 000 lignes et 50 colonnes.
 
-### B. MongoDB Atlas
+### B. Fichiers de Dump Base de Données SQL (`.sql`)
+* Import direct d'un script d'exportation SQL contenant des requêtes `INSERT INTO table (colonnes...) VALUES (...)`.
+* **Analyse syntaxique sécurisée :** Extraction automatique des colonnes et des tuples de valeurs sans exécuter le SQL arbitraire sur le serveur.
+* Support des insertions multi-lignes et des valeurs échappées (guillemets, apostrophes, NULL).
+
+### C. Fichiers d'Exportation MongoDB (`.json`, `.jsonl`, `.mongo`)
+* Import direct de fichiers générés par `mongoexport` ou exports MongoDB Studio.
+* **Formats acceptés :** Tableau JSON complet (`[ {...}, {...} ]`) ou flux JSON Lines (1 document JSON par ligne).
+* **Déballage transparent BSON :** Conversion automatique des identifiants `{"$oid": "..."}`, des décimaux `{"$numberDecimal": "..."}` et des entiers `{"$numberInt": "..."}`.
+
+### D. MongoDB Atlas (Liaison API Cloud)
 * Connexion sans dépendance native lourde grâce à l'**Atlas Data API**.
 * Paramètres requis : URL Data API avec clé (`connectionUri?apiKey=...`), nom de la base de données (`database`), nom de la collection (`collection`).
 * Mapping personnalisé des champs document vers le modèle produit PagePilot.
 
-### C. Supabase
+### E. Supabase (Liaison API Cloud)
 * Connexion directe à l'API PostgREST de Supabase.
 * Paramètres requis : URL du projet (`https://xyz.supabase.co`), clé d'API (`anon` ou `service_role`), nom de la table (`tableName`).
 * Mapping automatique ou manuel des colonnes PostgreSQL vers les attributs produit.
 
-### D. Base de Données SQL (PostgreSQL / MySQL)
+### F. Base de Données SQL Serveur (PostgreSQL / MySQL direct)
 * Connexion JDBC directe avec mode `READ ONLY` forcé et timeout strict (8 secondes).
 * Validation d'hôte sur liste blanche pour éviter les attaques SSRF.
 
-### E. API REST Externe
+### G. API REST Externe
 * Consommation d'un endpoint JSON tiers avec token Bearer optionnel et navigation par JSON Pointer (`/items`, `/data/products`).
 
 ---
@@ -95,8 +107,8 @@ Les clients peuvent alimenter leur catalogue de produits de 5 façons différent
 | `PUT` | `/api/profile` | `application/xml` | `application/xml` | Mise à jour du profil en XML |
 | `GET` | `/api/catalogue` | - | `application/xml` | Récupération du catalogue XML validé (`catalogue.xsd`) |
 | `POST` | `/api/catalogue/import` | `multipart/form-data` | `application/xml` | Import XML validé par schéma XSD |
-| `POST` | `/api/catalogues/preview/file` | `multipart/form-data` | `application/json` | Prévisualisation d'un fichier Excel ou CSV |
-| `POST` | `/api/catalogues/import/file` | `multipart/form-data` | `application/json` | Import effectif d'un fichier Excel ou CSV |
+| `POST` | `/api/catalogues/preview/file` | `multipart/form-data` | `application/json` | Prévisualisation fichier (Excel, CSV, SQL dump `.sql`, Mongo `.json`/`.jsonl`) |
+| `POST` | `/api/catalogues/import/file` | `multipart/form-data` | `application/json` | Import effectif d'un fichier (Excel, CSV, SQL dump `.sql`, Mongo `.json`/`.jsonl`) |
 | `POST` | `/api/catalogues/import/mongodb` | `application/json` | `application/json` | Import produits depuis MongoDB Atlas Data API |
 | `POST` | `/api/catalogues/import/supabase` | `application/json` | `application/json` | Import produits depuis Supabase PostgREST |
 | `POST` | `/api/catalogues/import/database` | `application/json` | `application/json` | Import produits depuis PostgreSQL ou MySQL |

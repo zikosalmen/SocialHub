@@ -133,6 +133,76 @@ class CatalogConnectorSecurityTest {
                 .hasMessageContaining("price");
     }
 
+    @Test
+    void sqlDumpConnectorParsesInsertsAndExtractsProductRows() {
+        SqlDumpProductSource sqlSource = new SqlDumpProductSource();
+        String sql = """
+                -- Dump export from MySQL
+                CREATE TABLE `products` (`id` varchar(32), `name` varchar(255));
+                /* Multi-row insert */
+                INSERT INTO `products` (`id`, `name`, `category`, `price`, `currency`, `stock`, `description`) VALUES
+                ('SQL-001', 'Pain de campagne', 'Boulangerie', 2.80, 'TND', 25, 'Pain au levain frais'),
+                ('SQL-002', 'Croissant', 'Viennoiserie', 1.50, 'TND', 50, 'Pur beurre AOC');
+                """;
+        MockMultipartFile file = new MockMultipartFile("file", "dump.sql", "application/sql",
+                sql.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        List<ProductRecord> records = sqlSource.load(new ImportContext(file, null, Map.of(), null, null, null, null));
+        assertThat(records).hasSize(2);
+        assertThat(records.get(0).id()).isEqualTo("SQL-001");
+        assertThat(records.get(0).name()).isEqualTo("Pain de campagne");
+        assertThat(records.get(0).price()).isEqualByComparingTo("2.80");
+        assertThat(records.get(1).id()).isEqualTo("SQL-002");
+        assertThat(records.get(1).stock()).isEqualTo(50);
+    }
+
+    @Test
+    void mongoDumpConnectorParsesJsonArrayAndJsonLines() {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        MongoDumpProductSource mongoSource = new MongoDumpProductSource(mapper);
+
+        // Test JSON array with extended JSON ($oid, $numberDecimal)
+        String jsonArray = """
+                [
+                  {
+                    "_id": {"$oid": "64f1a2b3c4d5e6f7a8b9c0d1"},
+                    "name": "Baguette Tradition",
+                    "category": "Boulangerie",
+                    "price": {"$numberDecimal": "1.20"},
+                    "currency": "TND",
+                    "stock": {"$numberInt": "30"}
+                  },
+                  {
+                    "_id": "MONGO-002",
+                    "name": "Eclair Chocolat",
+                    "category": "Patisserie",
+                    "price": 3.50,
+                    "currency": "TND",
+                    "stock": 15
+                  }
+                ]
+                """;
+        MockMultipartFile file1 = new MockMultipartFile("file", "export.json", "application/json",
+                jsonArray.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        List<ProductRecord> records1 = mongoSource.load(new ImportContext(file1, null, Map.of(), null, null, null, null));
+        assertThat(records1).hasSize(2);
+        assertThat(records1.get(0).id()).isEqualTo("64f1a2b3c4d5e6f7a8b9c0d1");
+        assertThat(records1.get(0).name()).isEqualTo("Baguette Tradition");
+        assertThat(records1.get(0).price()).isEqualByComparingTo("1.20");
+        assertThat(records1.get(1).id()).isEqualTo("MONGO-002");
+
+        // Test JSON Lines (mongoexport default format)
+        String jsonLines = """
+                {"_id":"JL-01","name":"Produit 1","category":"Cat 1","price":10.0,"currency":"TND","stock":5}
+                {"_id":"JL-02","name":"Produit 2","category":"Cat 2","price":20.0,"currency":"TND","stock":10}
+                """;
+        MockMultipartFile file2 = new MockMultipartFile("file", "export.jsonl", "application/x-ndjson",
+                jsonLines.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        List<ProductRecord> records2 = mongoSource.load(new ImportContext(file2, null, Map.of(), null, null, null, null));
+        assertThat(records2).hasSize(2);
+        assertThat(records2.get(0).id()).isEqualTo("JL-01");
+        assertThat(records2.get(1).id()).isEqualTo("JL-02");
+    }
+
     private static MockMultipartFile csvFile(String data) {
         return new MockMultipartFile("file", "products.csv", "text/csv",
                 ("id,name,category,price,currency,stock\n" + data)

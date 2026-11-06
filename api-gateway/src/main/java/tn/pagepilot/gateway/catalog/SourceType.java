@@ -7,5 +7,7 @@ public enum SourceType {
     REST,
     DATABASE,
     MONGODB,
-    SUPABASE
+    SUPABASE,
+    SQL_DUMP,
+    MONGO_DUMP
 }

@@ -82,11 +82,11 @@ function FieldRow({ label, value, onChange, placeholder, type = 'text', hint }) 
 
 // ─────────────────────────── SOURCE TABS ────────────────────────────────────
 const SOURCES = [
-  { id: 'file',      label: 'Fichier Excel / CSV',   icon: FileSpreadsheet, color: '#34d399', desc: '.xlsx · .csv' },
-  { id: 'mongodb',   label: 'MongoDB Atlas',          icon: Database,        color: '#10b981', desc: 'Atlas Data API' },
-  { id: 'supabase',  label: 'Supabase',               icon: Zap,             color: '#818cf8', desc: 'PostgREST API' },
-  { id: 'database',  label: 'SQL (PostgreSQL/MySQL)', icon: Server,          color: '#38bdf8', desc: 'JDBC direct' },
-  { id: 'rest',      label: 'API REST externe',       icon: Globe,           color: '#f59e0b', desc: 'JSON endpoint' },
+  { id: 'file',      label: 'Fichier (Excel, CSV, SQL, Mongo)', icon: FileSpreadsheet, color: '#34d399', desc: '.xlsx · .csv · .sql · .json' },
+  { id: 'mongodb',   label: 'MongoDB Atlas',                    icon: Database,        color: '#10b981', desc: 'Atlas Data API' },
+  { id: 'supabase',  label: 'Supabase',                         icon: Zap,             color: '#818cf8', desc: 'PostgREST API' },
+  { id: 'database',  label: 'SQL Serveur (Postgres/MySQL)',      icon: Server,          color: '#38bdf8', desc: 'JDBC direct' },
+  { id: 'rest',      label: 'API REST externe',                 icon: Globe,           color: '#f59e0b', desc: 'JSON endpoint' },
 ];
 
 const FIELD_LABELS = {
@@ -376,37 +376,70 @@ export default function CataloguePage() {
                 cursor: 'pointer', transition: 'all 0.15s ease',
                 background: dragging ? 'rgba(52,211,153,0.05)' : 'rgba(255,255,255,0.02)',
               }}>
-              <input ref={fileRef} type="file" accept=".xlsx,.csv,.xls" style={{ display: 'none' }}
+              <input ref={fileRef} type="file" accept=".xlsx,.csv,.xls,.sql,.json,.jsonl,.mongo" style={{ display: 'none' }}
                 onChange={e => { setFile(e.target.files[0]); setPreview(null); }} />
-              <FileSpreadsheet size={36} color={file ? '#34d399' : '#334155'} style={{ display: 'block', margin: '0 auto 12px' }} />
+              
               {file ? (
                 <div>
-                  <div style={{ color: '#34d399', fontWeight: 700, fontSize: '14px' }}>📎 {file.name}</div>
-                  <div style={{ color: '#64748b', fontSize: '12px', marginTop: '4px' }}>
-                    {(file.size / 1024).toFixed(1)} Ko — Cliquer pour changer
+                  <div style={{ display: 'inline-flex', padding: '10px', borderRadius: '12px', background: 'rgba(52,211,153,0.1)', marginBottom: '8px' }}>
+                    {file.name.toLowerCase().endsWith('.sql') ? <Server size={32} color="#38bdf8" /> :
+                     (file.name.toLowerCase().endsWith('.json') || file.name.toLowerCase().endsWith('.jsonl')) ? <Database size={32} color="#10b981" /> :
+                     <FileSpreadsheet size={32} color="#34d399" />}
+                  </div>
+                  <div style={{ color: '#34d399', fontWeight: 700, fontSize: '15px' }}>
+                    📎 {file.name}
+                  </div>
+                  <div style={{ color: '#94a3b8', fontSize: '12px', marginTop: '4px' }}>
+                    {(file.size / 1024).toFixed(1)} Ko —{' '}
+                    {file.name.toLowerCase().endsWith('.sql') ? 'Fichier Dump SQL (requêtes INSERT INTO)' :
+                     (file.name.toLowerCase().endsWith('.json') || file.name.toLowerCase().endsWith('.jsonl')) ? 'Export MongoDB (BSON / JSON array / JSON Lines)' :
+                     'Classeur Excel / Fichier CSV'}
+                    {' '}— Cliquer pour changer
                   </div>
                 </div>
               ) : (
                 <div>
-                  <div style={{ color: '#94a3b8', fontWeight: 600, fontSize: '14px' }}>Glissez votre fichier ici</div>
-                  <div style={{ color: '#475569', fontSize: '12px', marginTop: '6px' }}>
-                    Formats acceptés : <strong style={{ color: '#64748b' }}>.xlsx</strong>, <strong style={{ color: '#64748b' }}>.xls</strong>, <strong style={{ color: '#64748b' }}>.csv</strong>
+                  <FileSpreadsheet size={38} color="#334155" style={{ display: 'block', margin: '0 auto 12px' }} />
+                  <div style={{ color: '#94a3b8', fontWeight: 600, fontSize: '14px' }}>Glissez votre fichier de données ici</div>
+                  <div style={{ color: '#475569', fontSize: '12px', marginTop: '6px', marginBottom: '14px' }}>
+                    Cliquez ou déposez votre fichier de base de données ou catalogue
+                  </div>
+
+                  {/* Badges des formats supportés */}
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(52,211,153,0.1)', color: '#34d399', border: '1px solid rgba(52,211,153,0.25)', fontWeight: 600 }}>
+                      📊 Excel (.xlsx, .xls)
+                    </span>
+                    <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(56,189,248,0.1)', color: '#38bdf8', border: '1px solid rgba(56,189,248,0.25)', fontWeight: 600 }}>
+                      📄 CSV (.csv)
+                    </span>
+                    <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(129,140,248,0.1)', color: '#a5b4fc', border: '1px solid rgba(129,140,248,0.25)', fontWeight: 600 }}>
+                      🗄️ Dump SQL (.sql)
+                    </span>
+                    <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(16,185,129,0.1)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.25)', fontWeight: 600 }}>
+                      🍃 Export MongoDB (.json, .jsonl)
+                    </span>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Info box */}
+            {/* Info box multi-formats */}
             <div style={{
-              padding: '12px 16px', borderRadius: '10px', display: 'flex', gap: '12px',
+              padding: '14px 18px', borderRadius: '12px', display: 'flex', gap: '12px',
               background: 'rgba(52,211,153,0.05)', border: '1px solid rgba(52,211,153,0.15)',
             }}>
-              <Info size={15} color="#34d399" style={{ flexShrink: 0, marginTop: '1px' }} />
+              <Info size={16} color="#34d399" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>Format attendu :</strong> La première ligne doit être les en-têtes. Colonnes requises :{' '}
-                {REQUIRED_FIELDS.map(f => <code key={f} style={{ color: '#38bdf8', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', margin: '0 3px' }}>{f}</code>)}.
-                {' '}Colonnes optionnelles : <code style={{ color: '#94a3b8', fontFamily: 'monospace', fontSize: '11px' }}>discountedPrice, description, url</code>.
-                Maximum <strong style={{ color: '#94a3b8' }}>10 000 lignes</strong>.
+                <strong style={{ color: '#94a3b8' }}>Formats pris en charge & traitement automatique :</strong>
+                <ul style={{ margin: '6px 0 0 16px', padding: 0 }}>
+                  <li><strong style={{ color: '#cbd5e1' }}>Excel & CSV :</strong> Première ligne d'en-têtes, extraction des colonnes de prix, devises et stocks.</li>
+                  <li><strong style={{ color: '#cbd5e1' }}>Dump SQL (.sql) :</strong> Analyse sécurisée des requêtes <code style={{ color: '#38bdf8' }}>INSERT INTO table (...) VALUES (...)</code> sans exécution de code arbitraire.</li>
+                  <li><strong style={{ color: '#cbd5e1' }}>Export MongoDB (.json, .jsonl) :</strong> Support des exports <code style={{ color: '#34d399' }}>mongoexport</code> (tableaux JSON ou lignes JSONL) avec déballage automatique des types BSON (<code style={{ color: '#a5b4fc' }}>$oid</code>, <code style={{ color: '#a5b4fc' }}>$numberDecimal</code>, <code style={{ color: '#a5b4fc' }}>$numberInt</code>).</li>
+                </ul>
+                <div style={{ marginTop: '6px' }}>
+                  Colonnes requises : {REQUIRED_FIELDS.map(f => <code key={f} style={{ color: '#38bdf8', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', margin: '0 3px' }}>{f}</code>)} (max 10 000 produits).
+                </div>
               </div>
             </div>
 

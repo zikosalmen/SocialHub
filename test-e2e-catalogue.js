@@ -132,6 +132,80 @@ async function run() {
   console.log('   Has PROD-001:', currentXmlRes.body.includes('PROD-001'));
   console.log('   Has Galaxy S24:', currentXmlRes.body.includes('Smartphone Galaxy S24'));
 
+  // 7.1 Test SQL Dump File Upload (.sql)
+  const sqlBoundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
+  const sqlContent = "-- Base de donnees export SQL\n" +
+    "CREATE TABLE `products` (`id` varchar(32), `name` varchar(255));\n" +
+    "INSERT INTO `products` (`id`, `name`, `category`, `price`, `currency`, `stock`, `description`) VALUES\n" +
+    "('SQL-101', 'Baguette Rustique', 'Boulangerie', 1.40, 'TND', 50, 'Farine complete et graines'),\n" +
+    "('SQL-102', 'Tarte Citron Merinquee', 'Patisserie', 4.50, 'TND', 20, 'Citron de Tunisie');\n";
+
+  let sqlMultipart = `--${sqlBoundary}\r\n`;
+  sqlMultipart += `Content-Disposition: form-data; name="file"; filename="products_dump.sql"\r\n`;
+  sqlMultipart += `Content-Type: application/sql\r\n\r\n`;
+  sqlMultipart += sqlContent;
+  sqlMultipart += `\r\n--${sqlBoundary}--\r\n`;
+
+  const importSqlRes = await request({
+    hostname: 'localhost', port: 8080, path: '/api/catalogues/import/file', method: 'POST',
+    headers: {
+      'Content-Type': `multipart/form-data; boundary=${sqlBoundary}`,
+      'X-XSRF-TOKEN': csrfToken,
+      'Cookie': cookies
+    }
+  }, sqlMultipart);
+  console.log('7.1 Import SQL dump file status:', importSqlRes.status);
+  console.log('    SQL import result:', JSON.parse(importSqlRes.body).result.status);
+
+  // 7.2 Test MongoDB Export File Upload (.json)
+  const mongoBoundary = '----WebKitFormBoundary' + Math.random().toString(36).substring(2);
+  const mongoJsonContent = JSON.stringify([
+    {
+      "_id": { "$oid": "64f1a2b3c4d5e6f7a8b9c0d1" },
+      "name": "Cafe Expresso Pur Arabica",
+      "category": "Boissons",
+      "price": { "$numberDecimal": "2.20" },
+      "currency": "TND",
+      "stock": { "$numberInt": "80" },
+      "description": "Grains torrefies sur place"
+    },
+    {
+      "_id": "MONGO-202",
+      "name": "Jus d Orange Frais",
+      "category": "Boissons",
+      "price": 3.80,
+      "currency": "TND",
+      "stock": 25,
+      "description": "Pressage minute a la commande"
+    }
+  ]);
+
+  let mongoMultipart = `--${mongoBoundary}\r\n`;
+  mongoMultipart += `Content-Disposition: form-data; name="file"; filename="mongo_products.json"\r\n`;
+  mongoMultipart += `Content-Type: application/json\r\n\r\n`;
+  mongoMultipart += mongoJsonContent;
+  mongoMultipart += `\r\n--${mongoBoundary}--\r\n`;
+
+  const importMongoFileRes = await request({
+    hostname: 'localhost', port: 8080, path: '/api/catalogues/import/file', method: 'POST',
+    headers: {
+      'Content-Type': `multipart/form-data; boundary=${mongoBoundary}`,
+      'X-XSRF-TOKEN': csrfToken,
+      'Cookie': cookies
+    }
+  }, mongoMultipart);
+  console.log('7.2 Import MongoDB JSON export file status:', importMongoFileRes.status);
+  console.log('    Mongo file import result:', JSON.parse(importMongoFileRes.body).result.status);
+
+  // 7.3 Verify Final Catalogue XML contains products from all sources
+  const finalXmlRes = await request({
+    hostname: 'localhost', port: 8080, path: '/api/catalogue', method: 'GET',
+    headers: { 'Cookie': cookies, 'Accept': 'application/xml' }
+  });
+  console.log('7.3 Final XML has SQL-101:', finalXmlRes.body.includes('SQL-101'));
+  console.log('    Final XML has 64f1a2b3c4d5e6f7a8b9c0d1:', finalXmlRes.body.includes('64f1a2b3c4d5e6f7a8b9c0d1'));
+  console.log('    Final XML has MONGO-202:', finalXmlRes.body.includes('MONGO-202'));
+
   // 8. Test Supabase endpoint validation (expected validation failure on bogus host / auth error)
   const supabaseReqBody = JSON.stringify({
     projectUrl: "https://bogusproject.supabase.co",

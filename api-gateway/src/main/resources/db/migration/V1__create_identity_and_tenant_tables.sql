@@ -79,7 +79,7 @@ CREATE TABLE tenant_catalogues (
 CREATE TABLE catalogue_import_history (
     id UUID PRIMARY KEY,
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-    source_type VARCHAR(16) NOT NULL CHECK (source_type IN ('CSV', 'EXCEL', 'XML', 'REST', 'DATABASE')),
+    source_type VARCHAR(16) NOT NULL CHECK (source_type IN ('CSV', 'EXCEL', 'XML', 'REST', 'DATABASE', 'MONGODB', 'SUPABASE', 'SQL_DUMP', 'MONGO_DUMP')),
     status VARCHAR(16) NOT NULL CHECK (status IN ('SUCCEEDED', 'FAILED')),
     imported_rows INTEGER NOT NULL,
     added_count INTEGER NOT NULL,

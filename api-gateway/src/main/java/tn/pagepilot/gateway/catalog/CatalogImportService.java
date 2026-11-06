@@ -66,15 +66,21 @@ public final class CatalogImportService {
 
     private static SourceType fileType(MultipartFile file) {
         if (file == null || file.getOriginalFilename() == null) {
-            throw new CatalogImportException("FILE_REQUIRED", "Choose a CSV or Excel file");
+            throw new CatalogImportException("FILE_REQUIRED", "Choose a file to import");
         }
         String filename = file.getOriginalFilename().toLowerCase(java.util.Locale.ROOT);
         if (filename.endsWith(".csv")) {
             return SourceType.CSV;
         }
-        if (filename.endsWith(".xlsx")) {
+        if (filename.endsWith(".xlsx") || filename.endsWith(".xls")) {
             return SourceType.EXCEL;
         }
-        throw new CatalogImportException("FILE_TYPE_INVALID", "Choose a .csv or .xlsx file");
+        if (filename.endsWith(".sql")) {
+            return SourceType.SQL_DUMP;
+        }
+        if (filename.endsWith(".json") || filename.endsWith(".jsonl") || filename.endsWith(".mongo")) {
+            return SourceType.MONGO_DUMP;
+        }
+        throw new CatalogImportException("FILE_TYPE_INVALID", "Supported formats: .csv, .xlsx, .xls, .sql, .json, .jsonl, .mongo");
     }
 }
