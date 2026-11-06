@@ -30,28 +30,6 @@ class ContractResourcesTest {
     }
 
     @Test
-    void allWsdlsAreWellFormedAndExposeAServicePort() throws Exception {
-        for (String wsdlPath : List.of(
-                "/wsdl/profile.wsdl", "/wsdl/page-connection.wsdl", "/wsdl/knowledge.wsdl",
-                "/wsdl/conversation.wsdl", "/wsdl/content.wsdl", "/wsdl/registry.wsdl")) {
-            try (InputStream wsdlStream = resource(wsdlPath)) {
-                DocumentBuilderFactory factory = DocumentBuilderFactory.newDefaultNSInstance();
-                factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-                factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-                Document document = factory.newDocumentBuilder().parse(new InputSource(wsdlStream));
-                assertEquals(WSDL_NAMESPACE, document.getDocumentElement().getNamespaceURI(), wsdlPath);
-                assertEquals("definitions", document.getDocumentElement().getLocalName(), wsdlPath);
-                NodeList services = document.getElementsByTagNameNS(WSDL_NAMESPACE, "service");
-                NodeList ports = document.getElementsByTagNameNS(WSDL_NAMESPACE, "port");
-                assertTrue(services.getLength() > 0, wsdlPath + " has no service");
-                assertTrue(ports.getLength() > 0, wsdlPath + " has no port");
-            }
-        }
-    }
-
-    @Test
     void canonicalMessageAndProfileExamplesPassTheirSchemas() throws Exception {
         validateExample("/xsd/messages.xsd", "/examples/message-comment.xml");
         validateExample("/xsd/profile.xsd", "/examples/profile-valid.xml");

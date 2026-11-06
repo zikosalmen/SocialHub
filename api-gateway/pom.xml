@@ -84,30 +84,8 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>tn.pagepilot</groupId>
-            <artifactId>contracts</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.sun.xml.ws</groupId>
-            <artifactId>jaxws-rt</artifactId>
-            <version>${metro.version}</version>
-        </dependency>
-        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>tn.pagepilot</groupId>
-            <artifactId>registry-uddi</artifactId>
-            <version>${project.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>tn.pagepilot</groupId>
-            <artifactId>soap-services</artifactId>
-            <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -117,33 +95,6 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-            <plugin>
-                <groupId>com.sun.xml.ws</groupId>
-                <artifactId>jaxws-maven-plugin</artifactId>
-                <version>${metro.version}</version>
-                <executions>
-                    <execution>
-                        <id>generate-registry-client</id>
-                        <goals><goal>wsimport</goal></goals>
-                        <configuration>
-                            <wsdlDirectory>${project.basedir}/../contracts/src/main/resources/wsdl</wsdlDirectory>
-                            <wsdlFiles><wsdlFile>registry.wsdl</wsdlFile></wsdlFiles>
-                            <packageName>tn.pagepilot.gateway.registry.generated</packageName>
-                            <xnocompile>true</xnocompile>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>generate-knowledge-client</id>
-                        <goals><goal>wsimport</goal></goals>
-                        <configuration>
-                            <wsdlDirectory>${project.basedir}/../contracts/src/main/resources/wsdl</wsdlDirectory>
-                            <wsdlFiles><wsdlFile>knowledge.wsdl</wsdlFile></wsdlFiles>
-                            <packageName>tn.pagepilot.gateway.knowledge.generated</packageName>
-                            <xnocompile>true</xnocompile>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>

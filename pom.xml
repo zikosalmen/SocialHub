@@ -21,9 +21,6 @@
     <modules>
         <module>contracts</module>
         <module>modules/xml-core</module>
-        <module>soap-support</module>
-        <module>soap-services</module>
-        <module>registry-uddi</module>
         <module>ai-engine</module>
         <module>api-gateway</module>
         <module>mock-meta</module>
