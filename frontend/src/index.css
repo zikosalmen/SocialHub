@@ -196,3 +196,21 @@ code, pre {
 .animate-spin {
   animation: spin 1s linear infinite;
 }
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Guide image panels */
+.guide-img-panel {
+  width: 100%;
+  aspect-ratio: 16/9;
+  min-height: 240px;
+  background: #070a12;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

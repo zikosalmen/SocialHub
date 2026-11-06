@@ -87,92 +87,130 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
 }
 
 // -------------------------------------------------------------
-// COMPOSANT CADRE DE CAPTURE RÉELLE (REAL SCREENSHOT VIEWER)
+// COMPOSANT CADRE DE CAPTURE RÉELLE (REAL SCREENSHOT VIEWER) — Design moderne pleine largeur
 // -------------------------------------------------------------
 function RealScreenshotViewer({ imageSrc, alt, url, cursorX, cursorY, cursorLabel, cursorColor = '#38bdf8' }) {
-  const [isZoomed, setIsZoomed] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   return (
     <div style={{
-      borderRadius: '14px',
+      borderRadius: '16px',
       overflow: 'hidden',
-      background: '#090d16',
-      border: '1px solid rgba(255, 255, 255, 0.14)',
-      boxShadow: '0 16px 40px rgba(0, 0, 0, 0.55)',
+      background: '#0a0f1e',
+      border: '1px solid rgba(255, 255, 255, 0.1)',
+      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(56,189,248,0.08)',
       position: 'relative',
       display: 'flex',
-      flexDirection: 'column'
+      flexDirection: 'column',
+      width: '100%',
     }}>
-      {/* Barre d'en-tête du navigateur */}
+      {/* Barre navigateur macOS-style */}
       <div style={{
-        background: '#111827',
-        padding: '9px 14px',
+        background: 'linear-gradient(180deg, #1a2035 0%, #141929 100%)',
+        padding: '10px 16px',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
+        gap: '12px',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+        flexShrink: 0,
       }}>
-        {/* Boutons fenêtre */}
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }} />
-          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} />
-          <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+        {/* Boutons trafic */}
+        <div style={{ display: 'flex', gap: '7px', flexShrink: 0 }}>
+          <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ff5f57', display: 'inline-block', boxShadow: '0 0 6px rgba(255,95,87,0.5)' }} />
+          <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#febc2e', display: 'inline-block', boxShadow: '0 0 6px rgba(254,188,46,0.4)' }} />
+          <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#28c840', display: 'inline-block', boxShadow: '0 0 6px rgba(40,200,64,0.4)' }} />
         </div>
 
-        {/* Barre d'URL officielle */}
+        {/* Barre URL */}
         <div style={{
           flex: 1,
-          maxWidth: '460px',
-          margin: '0 auto',
-          background: 'rgba(255, 255, 255, 0.05)',
-          borderRadius: '6px',
-          padding: '3px 12px',
+          background: 'rgba(255, 255, 255, 0.06)',
+          borderRadius: '8px',
+          padding: '5px 14px',
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          fontSize: '11px',
-          color: '#94a3b8',
-          border: '1px solid rgba(255, 255, 255, 0.06)'
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          minWidth: 0,
         }}>
-          <Lock size={12} color="#10b981" />
-          <span style={{ color: '#e2e8f0', fontFamily: 'monospace' }}>{url}</span>
+          <Lock size={11} color="#28c840" strokeWidth={2.5} />
+          <span style={{ color: '#94a3b8', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {url}
+          </span>
         </div>
 
-        {/* Badge Capture Réelle */}
+        {/* Badge */}
         <div style={{
-          fontSize: '10px', fontWeight: 700, color: '#38bdf8',
-          background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.3)',
-          padding: '2px 8px', borderRadius: '12px'
+          fontSize: '10px', fontWeight: 700, color: '#38bdf8', letterSpacing: '0.3px',
+          background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.25)',
+          padding: '3px 10px', borderRadius: '20px', flexShrink: 0,
         }}>
           Capture Réelle
         </div>
       </div>
 
-      {/* Conteneur de l'image réelle avec Curseur Animé par-dessus */}
+      {/* Zone image — hauteur adaptative avec aspect ratio */}
       <div style={{
         position: 'relative',
         width: '100%',
-        height: '360px',
+        aspectRatio: '16/9',
         background: '#070a12',
         overflow: 'hidden',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center'
+        justifyContent: 'center',
+        minHeight: '240px',
       }}>
+        {/* Skeleton loader */}
+        {!imgLoaded && !imgError && (
+          <div style={{
+            position: 'absolute', inset: 0,
+            background: 'linear-gradient(90deg, #0d1526 0%, #172040 50%, #0d1526 100%)',
+            backgroundSize: '200% 100%',
+            animation: 'shimmer 1.6s infinite',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <div style={{ color: '#334155', fontSize: '13px', fontWeight: 500 }}>Chargement de la capture…</div>
+          </div>
+        )}
+
+        {imgError && (
+          <div style={{
+            position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center', gap: '10px',
+            background: 'rgba(7,10,18,0.9)',
+          }}>
+            <div style={{ fontSize: '32px' }}>📸</div>
+            <div style={{ color: '#475569', fontSize: '12px' }}>Aperçu non disponible</div>
+          </div>
+        )}
+
         <img
           src={imageSrc}
           alt={alt}
+          onLoad={() => setImgLoaded(true)}
+          onError={() => setImgError(true)}
           style={{
             width: '100%',
             height: '100%',
-            objectFit: 'contain',
+            objectFit: 'cover',
             objectPosition: 'top center',
-            display: 'block'
+            display: imgLoaded ? 'block' : 'none',
           }}
         />
 
-        {/* Curseur Animé positionné précisément sur l'action de l'image */}
-        <AnimatedCursor x={cursorX} y={cursorY} label={cursorLabel} color={cursorColor} />
+        {/* Curseur animé */}
+        {imgLoaded && <AnimatedCursor x={cursorX} y={cursorY} label={cursorLabel} color={cursorColor} />}
+
+        {/* Gradient bas pour fondu vers le panneau d'infos */}
+        {imgLoaded && (
+          <div style={{
+            position: 'absolute', bottom: 0, left: 0, right: 0, height: '60px',
+            background: 'linear-gradient(to top, #070a12, transparent)',
+            pointerEvents: 'none',
+          }} />
+        )}
       </div>
     </div>
   );
@@ -827,225 +865,175 @@ export default function ApiKeysPage() {
         </div>
 
         {/* -------------------------------------------------------------------
-            ONGLET 1 : GUIDE META GRAPH API (6 ÉTAPES AVEC VRAIES IMAGES & CURSEUR ANIMÉ)
+            ONGLET 1 : GUIDE META GRAPH API (6 ÉTAPES — layout vertical moderne)
             ------------------------------------------------------------------- */}
         {activeTab === 'meta-guide' && (
-          <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            
-            {/* Stepper Timeline */}
+          <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+            {/* ---- Stepper horizontal compact ---- */}
             <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              background: 'rgba(255,255,255,0.02)', padding: '12px 18px', borderRadius: '14px',
-              border: '1px solid rgba(255,255,255,0.06)', overflowX: 'auto', gap: '12px'
+              display: 'flex', alignItems: 'center', gap: '0',
+              background: 'rgba(255,255,255,0.025)', borderRadius: '14px',
+              border: '1px solid rgba(255,255,255,0.07)', padding: '10px 14px',
+              overflowX: 'auto',
             }}>
-              {metaStepsList.map((st) => {
+              {metaStepsList.map((st, idx) => {
                 const isActive = metaStep === st.num;
                 const isPassed = metaStep > st.num;
                 return (
-                  <button
-                    key={st.num}
-                    onClick={() => { setMetaStep(st.num); setIsAutoPlaying(false); }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '8px',
-                      background: isActive ? 'rgba(56,189,248,0.15)' : 'transparent',
-                      border: isActive ? '1px solid rgba(56,189,248,0.4)' : '1px solid transparent',
-                      padding: '8px 14px', borderRadius: '10px',
-                      color: isActive ? '#38bdf8' : (isPassed ? '#34d399' : '#94a3b8'),
-                      fontSize: '12px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap'
-                    }}
-                  >
-                    <span style={{
-                      width: '22px', height: '22px', borderRadius: '50%',
-                      background: isActive ? '#38bdf8' : (isPassed ? '#10b981' : 'rgba(255,255,255,0.1)'),
-                      color: isActive || isPassed ? '#070a12' : '#cbd5e1',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '11px', fontWeight: 800
-                    }}>
-                      {isPassed ? '✓' : st.num}
-                    </span>
-                    {st.title}
-                  </button>
+                  <div key={st.num} style={{ display: 'flex', alignItems: 'center', flex: idx < metaStepsList.length - 1 ? '1' : 'none' }}>
+                    <button
+                      onClick={() => { setMetaStep(st.num); setIsAutoPlaying(false); }}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: '7px',
+                        background: isActive ? 'rgba(56,189,248,0.14)' : 'transparent',
+                        border: isActive ? '1px solid rgba(56,189,248,0.4)' : '1px solid transparent',
+                        padding: '7px 12px', borderRadius: '10px',
+                        color: isActive ? '#38bdf8' : (isPassed ? '#34d399' : '#64748b'),
+                        fontSize: '12px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <span style={{
+                        width: '20px', height: '20px', borderRadius: '50%', flexShrink: 0,
+                        background: isActive ? '#38bdf8' : (isPassed ? '#10b981' : 'rgba(255,255,255,0.08)'),
+                        color: isActive || isPassed ? '#070a12' : '#64748b',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '10px', fontWeight: 800,
+                      }}>
+                        {isPassed ? '✓' : st.num}
+                      </span>
+                      {st.title}
+                    </button>
+                    {idx < metaStepsList.length - 1 && (
+                      <div style={{ flex: 1, height: '1px', background: isPassed ? 'rgba(52,211,153,0.4)' : 'rgba(255,255,255,0.07)', margin: '0 4px', minWidth: '12px' }} />
+                    )}
+                  </div>
                 );
               })}
             </div>
 
-            {/* Zone Principale : Vraie Image avec Curseur Animé */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', gap: '24px', alignItems: 'stretch' }}>
-              
-              {/* Colonne Gauche : Vraie Capture d'Écran avec Curseur Animé */}
-              <div>
-                {metaStep === 1 && (
-                  <RealScreenshotViewer
-                    imageSrc={metaStep1Img}
-                    alt="Capture d'écran réelle Meta for Developers"
-                    url="https://developers.facebook.com"
-                    cursorX="90%"
-                    cursorY="12px"
-                    cursorLabel="1. Se connecter et ouvrir Mes Apps"
-                    cursorColor="#38bdf8"
-                  />
-                )}
+            {/* ---- Zone principale : Image + panneau infos vertical ---- */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.09)', background: '#080c18' }}>
 
-                {metaStep === 2 && (
-                  <RealScreenshotViewer
-                    imageSrc={metaStep2Img}
-                    alt="Capture d'écran réelle Assistant Créer une app Meta"
-                    url="https://developers.facebook.com/apps/create"
-                    cursorX="48%"
-                    cursorY="45%"
-                    cursorLabel="2. Sélectionner le type 'Business' (Entreprise)"
-                    cursorColor="#38bdf8"
-                  />
-                )}
-
-                {metaStep === 3 && (
-                  <RealScreenshotViewer
-                    imageSrc={metaStep3Img}
-                    alt="Capture d'écran réelle Menu Outils Meta"
-                    url="https://developers.facebook.com/tools/explorer"
-                    cursorX="54%"
-                    cursorY="14px"
-                    cursorLabel="3. Ouvrir Outils > Explorateur Graph API"
-                    cursorColor="#38bdf8"
-                  />
-                )}
-
-                {metaStep === 4 && (
-                  <RealScreenshotViewer
-                    imageSrc={metaStep4Img}
-                    alt="Capture d'écran réelle Graph API Explorer Page et Permissions"
-                    url="https://developers.facebook.com/tools/explorer"
-                    cursorX="80%"
-                    cursorY="46%"
-                    cursorLabel="4. Choisir la Page Facebook & 4 Permissions"
-                    cursorColor="#38bdf8"
-                  />
-                )}
-
-                {metaStep === 5 && (
-                  <RealScreenshotViewer
-                    imageSrc={metaStep5Img}
-                    alt="Capture d'écran réelle Générer le Jeton de Page"
-                    url="https://developers.facebook.com/tools/explorer"
-                    cursorX="80%"
-                    cursorY="76%"
-                    cursorLabel="5. Clic sur 'Generate Access Token'"
-                    cursorColor="#38bdf8"
-                  />
-                )}
-
-                {metaStep === 6 && (
-                  <RealScreenshotViewer
-                    imageSrc={metaStep6Img}
-                    alt="Capture d'écran réelle Facebook Page ID Transparence"
-                    url="https://www.facebook.com/PagePilotOfficial"
-                    cursorX="36%"
-                    cursorY="80%"
-                    cursorLabel="6. Copier l'ID numérique de votre Page"
-                    cursorColor="#38bdf8"
-                  />
-                )}
+              {/* Image pleine largeur */}
+              <div style={{ width: '100%' }}>
+                {metaStep === 1 && <RealScreenshotViewer imageSrc={metaStep1Img} alt="Meta for Developers" url="https://developers.facebook.com" cursorX="88%" cursorY="10%" cursorLabel="1. Cliquer sur 'Mes applications'" cursorColor="#38bdf8" />}
+                {metaStep === 2 && <RealScreenshotViewer imageSrc={metaStep2Img} alt="Créer une app Meta" url="https://developers.facebook.com/apps/create" cursorX="50%" cursorY="47%" cursorLabel="2. Sélectionner 'Business'" cursorColor="#38bdf8" />}
+                {metaStep === 3 && <RealScreenshotViewer imageSrc={metaStep3Img} alt="Menu Outils Meta" url="https://developers.facebook.com/tools/explorer" cursorX="52%" cursorY="10%" cursorLabel="3. Outils › Explorateur Graph API" cursorColor="#38bdf8" />}
+                {metaStep === 4 && <RealScreenshotViewer imageSrc={metaStep4Img} alt="Graph API Explorer" url="https://developers.facebook.com/tools/explorer" cursorX="78%" cursorY="45%" cursorLabel="4. Sélectionner votre Page Facebook" cursorColor="#38bdf8" />}
+                {metaStep === 5 && <RealScreenshotViewer imageSrc={metaStep5Img} alt="Générer le jeton" url="https://developers.facebook.com/tools/explorer" cursorX="78%" cursorY="74%" cursorLabel="5. Clic sur Generate Access Token" cursorColor="#38bdf8" />}
+                {metaStep === 6 && <RealScreenshotViewer imageSrc={metaStep6Img} alt="Page ID Facebook" url="https://www.facebook.com › À propos › Transparence" cursorX="34%" cursorY="78%" cursorLabel="6. Copier l'ID numérique de votre Page" cursorColor="#38bdf8" />}
               </div>
 
-              {/* Colonne Droite : Explications Pédagogiques Détaillées */}
+              {/* Panneau d'explication sous l'image */}
               <div style={{
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '16px', padding: '24px',
-                display: 'flex', flexDirection: 'column', justifyContent: 'space-between'
+                padding: '22px 24px 20px',
+                background: 'linear-gradient(180deg, #0d1526 0%, #080c18 100%)',
+                borderTop: '1px solid rgba(255,255,255,0.07)',
+                display: 'flex', flexDirection: 'column', gap: '14px',
               }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                    <span style={{
-                      width: '28px', height: '28px', borderRadius: '50%',
-                      background: '#38bdf8', color: '#070a12', fontWeight: 800,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px'
-                    }}>
-                      {metaStep}
-                    </span>
-                    <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#f8fafc' }}>
-                      {metaStep === 1 && "1. Accéder au Portail Meta for Developers"}
-                      {metaStep === 2 && "2. Créer une Application Type 'Business'"}
-                      {metaStep === 3 && "3. Accéder à l'Explorateur Graph API"}
-                      {metaStep === 4 && "4. Sélectionner la Page & Ajouter les Permissions"}
-                      {metaStep === 5 && "5. Générer le Page Access Token (EAA...)"}
-                      {metaStep === 6 && "6. Récupérer l'ID de votre Page Facebook"}
-                    </h3>
-                  </div>
-
-                  <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.6, margin: '0 0 16px' }}>
-                    {metaStep === 1 && "Rendez-vous sur le site officiel developers.facebook.com. Connectez-vous avec le compte Facebook administrateur de votre Page Facebook commerciale, puis cliquez sur 'Mes applications' en haut à droite."}
-                    {metaStep === 2 && "Créez une application et sélectionnez impérativement le type 'Business' (Entreprise). C'est le seul type autorisant la gestion des Pages Facebook, les publications automatiques et la messagerie Messenger."}
-                    {metaStep === 3 && "Dans la barre de menu supérieure, cliquez sur 'Outils' (Tools) puis choisissez 'Explorateur Graph API' (Graph API Explorer). C'est l'environnement officiel Meta pour manipuler l'API."}
-                    {metaStep === 4 && "Dans le volet latéral droit, sous 'User or Page', sélectionnez obligatoirement votre Page Facebook (et non votre profil personnel). Ajoutez ensuite les 4 permissions requises ci-dessous."}
-                    {metaStep === 5 && "Cliquez sur le bouton bleu 'Generate Access Token'. Validez la fenêtre de confirmation Facebook. Le jeton d'accès débutant par 'EAA...' s'affiche dans la zone de texte : copiez-le !"}
-                    {metaStep === 6 && "Sur Facebook, accédez à votre Page > Section 'À propos' > 'Transparence de la page' pour trouver votre numéro de Page ID (ex: 10987654321). Collez-le avec votre jeton dans le formulaire ci-dessus."}
-                  </p>
-
-                  {/* Boutons de copie rapide pour l'étape 4 */}
-                  {metaStep === 4 && (
-                    <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#cbd5e1' }}>
-                        Cliquez pour copier les permissions requises :
-                      </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                        {['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_messaging'].map((p) => (
-                          <button
-                            key={p}
-                            onClick={() => copyToClipboard(p, p)}
-                            style={{
-                              padding: '6px 10px', borderRadius: '6px',
-                              background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.25)',
-                              color: '#7dd3fc', fontSize: '11px', fontFamily: 'monospace', cursor: 'pointer',
-                              display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-                            }}
-                          >
-                            <span>{p}</span>
-                            {copiedKey === p ? <Check size={12} color="#34d399" /> : <Copy size={12} />}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Conseil / Alert */}
+                {/* Titre de l'étape */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div style={{
-                    marginTop: '16px', padding: '12px 14px', borderRadius: '10px',
-                    background: 'rgba(56,189,248,0.06)', border: '1px solid rgba(56,189,248,0.2)',
-                    display: 'flex', gap: '10px', alignItems: 'flex-start'
+                    width: '32px', height: '32px', borderRadius: '50%', flexShrink: 0,
+                    background: 'linear-gradient(135deg, #38bdf8, #2563eb)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '13px', fontWeight: 800, color: '#fff',
+                    boxShadow: '0 0 16px rgba(56,189,248,0.4)',
                   }}>
-                    <Info size={16} color="#38bdf8" style={{ flexShrink: 0, marginTop: '2px' }} />
-                    <div style={{ fontSize: '12px', color: '#cbd5e1', lineHeight: 1.5 }}>
-                      <strong>Astuce Pro :</strong> Les jetons de test expirent en quelques heures. Prolongez votre jeton à 60 jours via le <a href="https://developers.facebook.com/tools/debug/accesstoken" target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>Débogueur de jeton d'accès</a>.
+                    {metaStep}
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f1f5f9' }}>
+                    {metaStep === 1 && "Accéder au Portail Meta for Developers"}
+                    {metaStep === 2 && "Créer une Application type 'Business'"}
+                    {metaStep === 3 && "Ouvrir l'Explorateur Graph API"}
+                    {metaStep === 4 && "Sélectionner la Page & ajouter les Permissions"}
+                    {metaStep === 5 && "Générer le Page Access Token (EAA...)"}
+                    {metaStep === 6 && "Récupérer l'ID de votre Page Facebook"}
+                  </h3>
+                </div>
+
+                {/* Description */}
+                <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.65, margin: 0 }}>
+                  {metaStep === 1 && "Rendez-vous sur le site officiel developers.facebook.com. Connectez-vous avec le compte Facebook administrateur de votre Page commerciale, puis cliquez sur 'Mes applications' en haut à droite."}
+                  {metaStep === 2 && "Créez une application et sélectionnez impérativement le type 'Business' (Entreprise). C'est le seul type autorisant la gestion des Pages Facebook, les publications et la messagerie Messenger."}
+                  {metaStep === 3 && "Dans la barre de menu supérieure, cliquez sur 'Outils' puis 'Explorateur Graph API'. C'est l'environnement officiel Meta pour générer vos jetons d'accès et tester vos requêtes."}
+                  {metaStep === 4 && "Dans le volet latéral droit, sous 'User or Page', sélectionnez votre Page Facebook (pas votre profil). Ajoutez ensuite les 4 permissions nécessaires (copiez-les ci-dessous)."}
+                  {metaStep === 5 && "Cliquez sur 'Generate Access Token'. Validez la confirmation Facebook. Le jeton commençant par 'EAA...' apparaît : copiez-le et collez-le dans le formulaire Clé 2 ci-dessus."}
+                  {metaStep === 6 && "Sur Facebook, allez sur votre Page › À propos › Transparence de la Page. Votre ID numérique (ex: 10987654321) s'y trouve. Copiez-le dans le champ 'ID de la Page Facebook'."}
+                </p>
+
+                {/* Permissions à copier (étape 4) */}
+                {metaStep === 4 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      Permissions requises — cliquer pour copier :
                     </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '8px' }}>
+                      {['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_messaging'].map((p) => (
+                        <button
+                          key={p}
+                          onClick={() => copyToClipboard(p, p)}
+                          style={{
+                            padding: '8px 12px', borderRadius: '8px',
+                            background: copiedKey === p ? 'rgba(52,211,153,0.1)' : 'rgba(56,189,248,0.07)',
+                            border: copiedKey === p ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(56,189,248,0.2)',
+                            color: copiedKey === p ? '#34d399' : '#7dd3fc',
+                            fontSize: '11px', fontFamily: 'JetBrains Mono, monospace', cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          <span>{p}</span>
+                          {copiedKey === p ? <Check size={13} color="#34d399" /> : <Copy size={13} color="#38bdf8" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Info box */}
+                <div style={{
+                  padding: '11px 14px', borderRadius: '10px',
+                  background: 'rgba(56,189,248,0.05)', border: '1px solid rgba(56,189,248,0.15)',
+                  display: 'flex', gap: '10px', alignItems: 'flex-start',
+                }}>
+                  <Info size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.5 }}>
+                    <strong style={{ color: '#cbd5e1' }}>Astuce Pro :</strong> Les jetons de test expirent en quelques heures. Prolongez à 60 jours via le{' '}
+                    <a href="https://developers.facebook.com/tools/debug/accesstoken" target="_blank" rel="noreferrer" style={{ color: '#38bdf8', textDecoration: 'underline' }}>Débogueur de jeton d'accès</a>.
                   </div>
                 </div>
 
-                {/* Boutons Suivant / Précédent */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                {/* Navigation */}
+                <div style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
+                  paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.06)',
+                  flexWrap: 'wrap',
+                }}>
                   <button
                     onClick={() => { setMetaStep((p) => Math.max(1, p - 1)); setIsAutoPlaying(false); }}
                     disabled={metaStep === 1}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 16px', borderRadius: '8px',
-                      background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                      color: metaStep === 1 ? '#64748b' : '#cbd5e1',
-                      fontSize: '12px', fontWeight: 600, cursor: metaStep === 1 ? 'not-allowed' : 'pointer'
+                      padding: '9px 18px', borderRadius: '10px',
+                      background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)',
+                      color: metaStep === 1 ? '#334155' : '#94a3b8',
+                      fontSize: '12px', fontWeight: 600, cursor: metaStep === 1 ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    <ChevronLeft size={16} /> Étape précédente
+                    <ChevronLeft size={15} /> Étape précédente
                   </button>
 
-                  <a
-                    href="https://developers.facebook.com/tools/explorer/"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      color: '#38bdf8', fontSize: '12px', fontWeight: 600, textDecoration: 'none'
-                    }}
-                  >
+                  <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noreferrer" style={{
+                    display: 'flex', alignItems: 'center', gap: '6px',
+                    color: '#38bdf8', fontSize: '12px', fontWeight: 600, textDecoration: 'none',
+                    padding: '9px 14px', borderRadius: '10px',
+                    border: '1px solid rgba(56,189,248,0.2)', background: 'rgba(56,189,248,0.06)',
+                    transition: 'all 0.15s ease',
+                  }}>
                     Ouvrir Graph Explorer <ExternalLink size={13} />
                   </a>
 
@@ -1054,173 +1042,154 @@ export default function ApiKeysPage() {
                     disabled={metaStep === 6}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 16px', borderRadius: '8px',
-                      background: metaStep === 6 ? 'rgba(255,255,255,0.06)' : 'linear-gradient(135deg, #38bdf8, #2563eb)',
-                      border: 'none', color: metaStep === 6 ? '#64748b' : '#ffffff',
-                      fontSize: '12px', fontWeight: 700, cursor: metaStep === 6 ? 'not-allowed' : 'pointer'
+                      padding: '9px 20px', borderRadius: '10px',
+                      background: metaStep === 6 ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #38bdf8, #2563eb)',
+                      border: metaStep === 6 ? '1px solid rgba(255,255,255,0.09)' : 'none',
+                      color: metaStep === 6 ? '#334155' : '#fff',
+                      fontSize: '12px', fontWeight: 700, cursor: metaStep === 6 ? 'not-allowed' : 'pointer',
+                      boxShadow: metaStep === 6 ? 'none' : '0 4px 16px rgba(56,189,248,0.3)',
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    Étape suivante <ChevronRight size={16} />
+                    Étape suivante <ChevronRight size={15} />
                   </button>
                 </div>
               </div>
-
             </div>
-
           </div>
         )}
 
         {/* -------------------------------------------------------------------
-            ONGLET 2 : GUIDE GOOGLE GEMINI (3 ÉTAPES AVEC VRAIES IMAGES & CURSEUR ANIMÉ)
+            ONGLET 2 : GUIDE GOOGLE GEMINI (3 ÉTAPES — layout vertical moderne)
             ------------------------------------------------------------------- */}
         {activeTab === 'gemini-guide' && (
-          <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            
-            {/* Stepper Timeline pour Gemini */}
+          <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+            {/* ---- Stepper horizontal compact ---- */}
             <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'flex-start',
-              background: 'rgba(255,255,255,0.02)', padding: '12px 18px', borderRadius: '14px',
-              border: '1px solid rgba(255,255,255,0.06)', overflowX: 'auto', gap: '14px'
+              display: 'flex', alignItems: 'center', gap: '0',
+              background: 'rgba(255,255,255,0.025)', borderRadius: '14px',
+              border: '1px solid rgba(255,255,255,0.07)', padding: '10px 14px',
+              overflowX: 'auto',
             }}>
-              {geminiStepsList.map((st) => {
+              {geminiStepsList.map((st, idx) => {
                 const isActive = geminiStep === st.num;
                 const isPassed = geminiStep > st.num;
                 return (
-                  <button
-                    key={st.num}
-                    onClick={() => { setGeminiStep(st.num); setIsAutoPlaying(false); }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '8px',
-                      background: isActive ? 'rgba(129,140,248,0.15)' : 'transparent',
-                      border: isActive ? '1px solid rgba(129,140,248,0.4)' : '1px solid transparent',
-                      padding: '8px 16px', borderRadius: '10px',
-                      color: isActive ? '#a5b4fc' : (isPassed ? '#34d399' : '#94a3b8'),
-                      fontSize: '12px', fontWeight: 600, cursor: 'pointer'
-                    }}
-                  >
-                    <span style={{
-                      width: '22px', height: '22px', borderRadius: '50%',
-                      background: isActive ? '#818cf8' : (isPassed ? '#10b981' : 'rgba(255,255,255,0.1)'),
-                      color: isActive || isPassed ? '#070a12' : '#cbd5e1',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '11px', fontWeight: 800
-                    }}>
-                      {isPassed ? '✓' : st.num}
-                    </span>
-                    {st.title}
-                  </button>
+                  <div key={st.num} style={{ display: 'flex', alignItems: 'center', flex: idx < geminiStepsList.length - 1 ? '1' : 'none' }}>
+                    <button
+                      onClick={() => { setGeminiStep(st.num); setIsAutoPlaying(false); }}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: '7px',
+                        background: isActive ? 'rgba(129,140,248,0.14)' : 'transparent',
+                        border: isActive ? '1px solid rgba(129,140,248,0.4)' : '1px solid transparent',
+                        padding: '7px 12px', borderRadius: '10px',
+                        color: isActive ? '#a5b4fc' : (isPassed ? '#34d399' : '#64748b'),
+                        fontSize: '12px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <span style={{
+                        width: '20px', height: '20px', borderRadius: '50%', flexShrink: 0,
+                        background: isActive ? '#818cf8' : (isPassed ? '#10b981' : 'rgba(255,255,255,0.08)'),
+                        color: isActive || isPassed ? '#070a12' : '#64748b',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '10px', fontWeight: 800,
+                      }}>
+                        {isPassed ? '✓' : st.num}
+                      </span>
+                      {st.title}
+                    </button>
+                    {idx < geminiStepsList.length - 1 && (
+                      <div style={{ flex: 1, height: '1px', background: isPassed ? 'rgba(52,211,153,0.4)' : 'rgba(255,255,255,0.07)', margin: '0 4px', minWidth: '12px' }} />
+                    )}
+                  </div>
                 );
               })}
             </div>
 
-            {/* Zone Principale : Vraies Images Google AI Studio avec Curseur Animé */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', gap: '24px', alignItems: 'stretch' }}>
-              
-              {/* Colonne Gauche : Vraies Captures d'Écran Google AI Studio */}
-              <div>
-                {geminiStep === 1 && (
-                  <RealScreenshotViewer
-                    imageSrc={geminiStep1Img}
-                    alt="Capture réelle Google AI Studio Homepage"
-                    url="https://aistudio.google.com"
-                    cursorX="90%"
-                    cursorY="12px"
-                    cursorLabel="1. Se connecter avec votre compte Google"
-                    cursorColor="#818cf8"
-                  />
-                )}
+            {/* ---- Zone principale : Image + panneau infos vertical ---- */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.09)', background: '#080c18' }}>
 
-                {geminiStep === 2 && (
-                  <RealScreenshotViewer
-                    imageSrc={geminiStep2Img}
-                    alt="Capture réelle Google AI Studio Get API key"
-                    url="https://aistudio.google.com/app/apikey"
-                    cursorX="110px"
-                    cursorY="41%"
-                    cursorLabel="2. Clic sur 'Get API key' dans le menu"
-                    cursorColor="#818cf8"
-                  />
-                )}
-
-                {geminiStep === 3 && (
-                  <RealScreenshotViewer
-                    imageSrc={geminiStep3Img}
-                    alt="Capture réelle Google AI Studio Clé générée"
-                    url="https://aistudio.google.com/app/apikey"
-                    cursorX="34%"
-                    cursorY="44%"
-                    cursorLabel="3. Clic sur '+ Create API key' et Copier"
-                    cursorColor="#818cf8"
-                  />
-                )}
+              {/* Image pleine largeur */}
+              <div style={{ width: '100%' }}>
+                {geminiStep === 1 && <RealScreenshotViewer imageSrc={geminiStep1Img} alt="Google AI Studio" url="https://aistudio.google.com" cursorX="88%" cursorY="10%" cursorLabel="1. Se connecter avec votre compte Google" cursorColor="#818cf8" />}
+                {geminiStep === 2 && <RealScreenshotViewer imageSrc={geminiStep2Img} alt="Get API Key" url="https://aistudio.google.com/app/apikey" cursorX="12%" cursorY="38%" cursorLabel="2. Clic sur 'Get API key' dans le menu" cursorColor="#818cf8" />}
+                {geminiStep === 3 && <RealScreenshotViewer imageSrc={geminiStep3Img} alt="Créer clé API Gemini" url="https://aistudio.google.com/app/apikey" cursorX="32%" cursorY="42%" cursorLabel="3. Clic sur '+ Create API key'" cursorColor="#818cf8" />}
               </div>
 
-              {/* Colonne Droite : Explications Gemini */}
+              {/* Panneau d'explication sous l'image */}
               <div style={{
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '16px', padding: '24px',
-                display: 'flex', flexDirection: 'column', justifyContent: 'space-between'
+                padding: '22px 24px 20px',
+                background: 'linear-gradient(180deg, #0d1526 0%, #080c18 100%)',
+                borderTop: '1px solid rgba(255,255,255,0.07)',
+                display: 'flex', flexDirection: 'column', gap: '14px',
               }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                    <span style={{
-                      width: '28px', height: '28px', borderRadius: '50%',
-                      background: '#818cf8', color: '#070a12', fontWeight: 800,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px'
-                    }}>
-                      {geminiStep}
-                    </span>
-                    <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#f8fafc' }}>
-                      {geminiStep === 1 && "1. Rendez-vous sur Google AI Studio"}
-                      {geminiStep === 2 && "2. Accédez à l'onglet 'Get API key'"}
-                      {geminiStep === 3 && "3. Créez et copiez votre clé d'API"}
-                    </h3>
-                  </div>
-
-                  <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.6, margin: '0 0 16px' }}>
-                    {geminiStep === 1 && "Google met à disposition son infrastructure d'intelligence artificielle gratuitement sur aistudio.google.com. Connectez-vous avec n'importe quel compte Google."}
-                    {geminiStep === 2 && "Dans le menu latéral gauche, cliquez sur 'Get API key' (icône de clé). Aucun moyen de paiement ni carte bancaire n'est requis pour profiter du quota gratuit."}
-                    {geminiStep === 3 && "Cliquez sur '+ Create API key', puis copiez la chaîne commençant par 'AIzaSy...'. Collez-la dans le formulaire 'Clé 1' ci-dessus pour activer Gemini Flash immédiatement !"}
-                  </p>
-
+                {/* Titre de l'étape */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div style={{
-                    marginTop: '16px', padding: '12px 14px', borderRadius: '10px',
-                    background: 'rgba(129,140,248,0.08)', border: '1px solid rgba(129,140,248,0.2)',
-                    display: 'flex', gap: '10px', alignItems: 'flex-start'
+                    width: '32px', height: '32px', borderRadius: '50%', flexShrink: 0,
+                    background: 'linear-gradient(135deg, #818cf8, #6366f1)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: '13px', fontWeight: 800, color: '#fff',
+                    boxShadow: '0 0 16px rgba(129,140,248,0.4)',
                   }}>
-                    <Sparkles size={16} color="#a5b4fc" style={{ flexShrink: 0, marginTop: '2px' }} />
-                    <div style={{ fontSize: '12px', color: '#cbd5e1', lineHeight: 1.5 }}>
-                      <strong>Avantage Gemini :</strong> Le modèle <code>gemini-1.5-flash</code> offre 15 requêtes par minute (RPM) et 1 million de tokens de contexte gratuitement.
-                    </div>
+                    {geminiStep}
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f1f5f9' }}>
+                    {geminiStep === 1 && "Rendez-vous sur Google AI Studio"}
+                    {geminiStep === 2 && "Accédez à l'onglet 'Get API key'"}
+                    {geminiStep === 3 && "Créez et copiez votre clé d'API Gemini"}
+                  </h3>
+                </div>
+
+                {/* Description */}
+                <p style={{ color: '#94a3b8', fontSize: '13px', lineHeight: 1.65, margin: 0 }}>
+                  {geminiStep === 1 && "Google met à disposition son infrastructure d'intelligence artificielle gratuitement sur aistudio.google.com. Connectez-vous avec n'importe quel compte Google — aucun moyen de paiement requis."}
+                  {geminiStep === 2 && "Dans le menu latéral gauche, cliquez sur 'Get API key'. La page listant vos clés s'ouvre. Aucune carte bancaire n'est requise pour le quota gratuit qui inclut 15 requêtes/minute avec gemini-1.5-flash."}
+                  {geminiStep === 3 && "Cliquez sur '+ Create API key', choisissez un projet ou créez-en un. La chaîne commençant par 'AIzaSy...' s'affiche. Copiez-la intégralement et collez-la dans le formulaire 'Clé 1' ci-dessus."}
+                </p>
+
+                {/* Info box */}
+                <div style={{
+                  padding: '11px 14px', borderRadius: '10px',
+                  background: 'rgba(129,140,248,0.06)', border: '1px solid rgba(129,140,248,0.15)',
+                  display: 'flex', gap: '10px', alignItems: 'flex-start',
+                }}>
+                  <Sparkles size={15} color="#a5b4fc" style={{ flexShrink: 0, marginTop: '1px' }} />
+                  <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.5 }}>
+                    <strong style={{ color: '#cbd5e1' }}>Avantage Gemini :</strong> Le modèle <code style={{ color: '#a5b4fc', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px' }}>gemini-1.5-flash</code> offre <strong style={{ color: '#cbd5e1' }}>15 req/min</strong> et <strong style={{ color: '#cbd5e1' }}>1 million de tokens</strong> gratuitement.
                   </div>
                 </div>
 
-                {/* Boutons Suivant / Précédent Gemini */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                {/* Navigation */}
+                <div style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
+                  paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.06)',
+                  flexWrap: 'wrap',
+                }}>
                   <button
                     onClick={() => { setGeminiStep((p) => Math.max(1, p - 1)); setIsAutoPlaying(false); }}
                     disabled={geminiStep === 1}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 16px', borderRadius: '8px',
-                      background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                      color: geminiStep === 1 ? '#64748b' : '#cbd5e1',
-                      fontSize: '12px', fontWeight: 600, cursor: geminiStep === 1 ? 'not-allowed' : 'pointer'
+                      padding: '9px 18px', borderRadius: '10px',
+                      background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)',
+                      color: geminiStep === 1 ? '#334155' : '#94a3b8',
+                      fontSize: '12px', fontWeight: 600, cursor: geminiStep === 1 ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    <ChevronLeft size={16} /> Étape précédente
+                    <ChevronLeft size={15} /> Étape précédente
                   </button>
 
-                  <a
-                    href="https://aistudio.google.com/app/apikey"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: '6px',
-                      color: '#a5b4fc', fontSize: '12px', fontWeight: 600, textDecoration: 'none'
-                    }}
-                  >
+                  <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{
+                    display: 'flex', alignItems: 'center', gap: '6px',
+                    color: '#a5b4fc', fontSize: '12px', fontWeight: 600, textDecoration: 'none',
+                    padding: '9px 14px', borderRadius: '10px',
+                    border: '1px solid rgba(129,140,248,0.2)', background: 'rgba(129,140,248,0.06)',
+                    transition: 'all 0.15s ease',
+                  }}>
                     Ouvrir AI Studio <ExternalLink size={13} />
                   </a>
 
@@ -1229,19 +1198,20 @@ export default function ApiKeysPage() {
                     disabled={geminiStep === 3}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '6px',
-                      padding: '8px 16px', borderRadius: '8px',
-                      background: geminiStep === 3 ? 'rgba(255,255,255,0.06)' : 'linear-gradient(135deg, #818cf8, #6366f1)',
-                      border: 'none', color: geminiStep === 3 ? '#64748b' : '#ffffff',
-                      fontSize: '12px', fontWeight: 700, cursor: geminiStep === 3 ? 'not-allowed' : 'pointer'
+                      padding: '9px 20px', borderRadius: '10px',
+                      background: geminiStep === 3 ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #818cf8, #6366f1)',
+                      border: geminiStep === 3 ? '1px solid rgba(255,255,255,0.09)' : 'none',
+                      color: geminiStep === 3 ? '#334155' : '#fff',
+                      fontSize: '12px', fontWeight: 700, cursor: geminiStep === 3 ? 'not-allowed' : 'pointer',
+                      boxShadow: geminiStep === 3 ? 'none' : '0 4px 16px rgba(129,140,248,0.3)',
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    Étape suivante <ChevronRight size={16} />
+                    Étape suivante <ChevronRight size={15} />
                   </button>
                 </div>
               </div>
-
             </div>
-
           </div>
         )}
 
