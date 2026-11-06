@@ -23,3 +23,4 @@ export const searchProducts = async ({ category, maxPrice, inStockOnly } = {}) =
   });
   return res.data;
 };
+

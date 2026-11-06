@@ -12,3 +12,4 @@ export const generatePost = async ({ objective, language = 'fr', variants = 3 })
   });
   return res.data;
 };
+

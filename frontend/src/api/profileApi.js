@@ -18,3 +18,4 @@ export const updateProfile = async ({ displayName, defaultLanguage }) => {
   });
   return res.data;
 };
+

@@ -21,6 +21,16 @@ public final class AiProviderFactory {
 
     public static AiProvider create(String provider, String apiKey, String baseUrl, String model) {
         String normalized = provider == null ? "demo" : provider.strip().toLowerCase(Locale.ROOT);
+        if ("gemini".equals(normalized)) {
+            if (apiKey == null || apiKey.isBlank()) {
+                return new DemoAiProvider();
+            }
+            String url = (baseUrl == null || baseUrl.isBlank())
+                    ? "https://generativelanguage.googleapis.com/v1beta/openai"
+                    : baseUrl.strip();
+            String chosenModel = (model == null || model.isBlank()) ? "gemini-1.5-flash" : model.strip();
+            return new OpenAiCompatibleProvider(url, apiKey, chosenModel);
+        }
         if ("openai".equals(normalized) || "openai-compatible".equals(normalized)) {
             if (apiKey == null || apiKey.isBlank()) {
                 // Secure fallback to demo mode in local development

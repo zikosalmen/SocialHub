@@ -2,11 +2,12 @@ import { Link, useLocation, Outlet, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   LayoutDashboard, MessageSquare, Package, Tv2, 
-  FileText, User, LogOut, Zap
+  FileText, User, LogOut, Zap, KeyRound
 } from 'lucide-react';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/keys', label: 'Clés API & Guide', icon: KeyRound },
   { to: '/inbox', label: 'Messagerie IA', icon: MessageSquare },
   { to: '/catalogue', label: 'Catalogue XML', icon: Package },
   { to: '/pages', label: 'Pages Facebook', icon: Tv2 },
@@ -91,3 +92,4 @@ export default function Layout() {
     </div>
   );
 }
+

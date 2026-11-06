@@ -35,3 +35,4 @@ export const register = async ({ email, password, name }) => {
   await fetchCsrf();
   return api.post('/auth/register', { email, password, name });
 };
+

@@ -12,3 +12,4 @@ export const processMessage = async ({ messageId, body, language = 'fr' }) => {
   });
   return res.data;
 };
+

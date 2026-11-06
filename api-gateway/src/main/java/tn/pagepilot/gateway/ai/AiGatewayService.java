@@ -4,10 +4,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import tn.pagepilot.ai.AiContext;
+import tn.pagepilot.ai.AiProvider;
 import tn.pagepilot.ai.AiProviderFactory;
 import tn.pagepilot.ai.AiResult;
 import tn.pagepilot.ai.GroundedAiEngine;
@@ -21,8 +24,25 @@ public class AiGatewayService {
     private final CatalogRepository catalogRepository;
     private final OnboardingRepository onboardingRepository;
     private final MetaConnectionRepository metaRepository;
-    private final GroundedAiEngine aiEngine;
+    private final GroundedAiEngine defaultAiEngine;
     private final Clock clock;
+    private final JdbcTemplate jdbc;
+
+    @Autowired
+    public AiGatewayService(
+            CatalogRepository catalogRepository,
+            OnboardingRepository onboardingRepository,
+            MetaConnectionRepository metaRepository,
+            GroundedAiEngine aiEngine,
+            Clock clock,
+            @Autowired(required = false) JdbcTemplate jdbc) {
+        this.catalogRepository = catalogRepository;
+        this.onboardingRepository = onboardingRepository;
+        this.metaRepository = metaRepository;
+        this.defaultAiEngine = aiEngine;
+        this.clock = clock;
+        this.jdbc = jdbc;
+    }
 
     public AiGatewayService(
             CatalogRepository catalogRepository,
@@ -30,11 +50,7 @@ public class AiGatewayService {
             MetaConnectionRepository metaRepository,
             GroundedAiEngine aiEngine,
             Clock clock) {
-        this.catalogRepository = catalogRepository;
-        this.onboardingRepository = onboardingRepository;
-        this.metaRepository = metaRepository;
-        this.aiEngine = aiEngine;
-        this.clock = clock;
+        this(catalogRepository, onboardingRepository, metaRepository, aiEngine, clock, null);
     }
 
     public List<AiGatewayDtos.InboxEventItem> listInboxEvents(UUID tenantId, int limit) {
@@ -68,7 +84,8 @@ public class AiGatewayService {
                 ? requestedLanguage.strip()
                 : (context.languages().isEmpty() ? "fr" : context.languages().getFirst());
 
-        AiResult result = aiEngine.draftReply(context, event.body(), language);
+        GroundedAiEngine engine = resolveAiEngine(tenantId);
+        AiResult result = engine.draftReply(context, event.body(), language);
         return new AiGatewayDtos.DraftReplyResponse(
                 result.status(),
                 result.reply(),
@@ -80,7 +97,8 @@ public class AiGatewayService {
 
     public AiGatewayDtos.GeneratePostResponse generatePostDrafts(UUID tenantId, AiGatewayDtos.GeneratePostRequest request) {
         AiContext context = resolveAiContext(tenantId);
-        AiResult result = aiEngine.generatePostDrafts(
+        GroundedAiEngine engine = resolveAiEngine(tenantId);
+        AiResult result = engine.generatePostDrafts(
                 context,
                 request.objective(),
                 request.language(),
@@ -98,6 +116,29 @@ public class AiGatewayService {
                 result.evidenceProductIds(),
                 result.provider(),
                 result.model());
+    }
+
+    private GroundedAiEngine resolveAiEngine(UUID tenantId) {
+        if (jdbc != null && tenantId != null) {
+            try {
+                var rows = jdbc.queryForList(
+                        "SELECT ai_provider, ai_api_key, ai_model FROM tenants WHERE id = ?",
+                        tenantId);
+                if (!rows.isEmpty()) {
+                    var row = rows.getFirst();
+                    String apiKey = (String) row.get("ai_api_key");
+                    if (apiKey != null && !apiKey.isBlank()) {
+                        String provider = (String) row.get("ai_provider");
+                        String model = (String) row.get("ai_model");
+                        AiProvider customProvider = AiProviderFactory.create(provider, apiKey, null, model);
+                        return new GroundedAiEngine(customProvider);
+                    }
+                }
+            } catch (Exception ignored) {
+                // Fallback to default engine
+            }
+        }
+        return defaultAiEngine;
     }
 
     private AiContext resolveAiContext(UUID tenantId) {

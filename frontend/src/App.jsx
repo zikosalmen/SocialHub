@@ -8,6 +8,7 @@ import InboxPage from './pages/InboxPage';
 import ContentPage from './pages/ContentPage';
 import PagesPage from './pages/PagesPage';
 import ProfilePage from './pages/ProfilePage';
+import ApiKeysPage from './pages/ApiKeysPage';
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="keys" element={<ApiKeysPage />} />
             <Route path="catalogue" element={<CataloguePage />} />
             <Route path="inbox" element={<InboxPage />} />
             <Route path="content" element={<ContentPage />} />
