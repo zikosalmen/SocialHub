@@ -24,7 +24,7 @@ class CatalogConnectorSecurityTest {
                 p-3,Juice,Drinks,7.00,TND,8
                 """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-        CatalogDtos.Preview result = csv.preview(new ImportContext(file, null, Map.of(), null, null));
+        CatalogDtos.Preview result = csv.preview(new ImportContext(file, null, Map.of(), null, null, null, null));
 
         assertThat(result.validRows()).isEqualTo(2);
         assertThat(result.sample()).extracting(ProductRecord::id).containsExactly("p-1", "p-3");
@@ -36,14 +36,14 @@ class CatalogConnectorSecurityTest {
     @Test
     void csvRejectsDuplicateIdsAndNonHttpsProductLinks() {
         MockMultipartFile duplicate = csvFile("p-1,Tea,Drinks,12.50,TND,4\np-1,More tea,Drinks,9.00,TND,2");
-        assertThatThrownBy(() -> csv.load(new ImportContext(duplicate, null, Map.of(), null, null)))
+        assertThatThrownBy(() -> csv.load(new ImportContext(duplicate, null, Map.of(), null, null, null, null)))
                 .isInstanceOf(CatalogImportException.class)
                 .hasMessageContaining("Row 3");
 
         MockMultipartFile unsafeUrl = new MockMultipartFile("file", "products.csv", "text/csv", (
                 "id,name,category,price,currency,stock,url\np-1,Tea,Drinks,12.50,TND,4,http://127.0.0.1/admin")
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        assertThatThrownBy(() -> csv.load(new ImportContext(unsafeUrl, null, Map.of(), null, null)))
+        assertThatThrownBy(() -> csv.load(new ImportContext(unsafeUrl, null, Map.of(), null, null, null, null)))
                 .isInstanceOf(CatalogImportException.class);
     }
 
@@ -68,7 +68,7 @@ class CatalogConnectorSecurityTest {
         }
         MockMultipartFile file = new MockMultipartFile("file", "products.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", workbookBytes);
-        List<ProductRecord> products = new ExcelProductSource().load(new ImportContext(file, null, Map.of(), null, null));
+        List<ProductRecord> products = new ExcelProductSource().load(new ImportContext(file, null, Map.of(), null, null, null, null));
         assertThat(products).singleElement().extracting(ProductRecord::name).isEqualTo("Tea");
     }
 
@@ -77,7 +77,7 @@ class CatalogConnectorSecurityTest {
         XmlProductSource xml = new XmlProductSource();
         MockMultipartFile valid = new MockMultipartFile("file", "catalogue.xml", "application/xml",
                 getClass().getResourceAsStream("/examples/catalogue-valid.xml").readAllBytes());
-        List<ProductRecord> products = xml.load(new ImportContext(valid, null, Map.of(), null, null));
+        List<ProductRecord> products = xml.load(new ImportContext(valid, null, Map.of(), null, null, null, null));
         assertThat(products).hasSize(2);
         assertThat(products.getFirst().price()).isEqualByComparingTo("3.80");
 
@@ -90,7 +90,7 @@ class CatalogConnectorSecurityTest {
                   </product>
                 </catalogue>
                 """.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        assertThatThrownBy(() -> xml.load(new ImportContext(xxe, null, Map.of(), null, null)))
+        assertThatThrownBy(() -> xml.load(new ImportContext(xxe, null, Map.of(), null, null, null, null)))
                 .isInstanceOf(CatalogImportException.class)
                 .hasMessageContaining("invalid");
     }
@@ -119,7 +119,7 @@ class CatalogConnectorSecurityTest {
                 "products;DROP TABLE users", Map.of(
                         "id", "id", "name", "name", "category", "category", "price", "price",
                         "currency", "currency", "stock", "stock"));
-        assertThatThrownBy(() -> database.load(new ImportContext(null, null, Map.of(), null, request)))
+        assertThatThrownBy(() -> database.load(new ImportContext(null, null, Map.of(), null, request, null, null)))
                 .isInstanceOf(CatalogImportException.class)
                 .hasMessageContaining("not operator-allowlisted");
     }
@@ -140,3 +140,5 @@ class CatalogConnectorSecurityTest {
     }
 
 }
+
+

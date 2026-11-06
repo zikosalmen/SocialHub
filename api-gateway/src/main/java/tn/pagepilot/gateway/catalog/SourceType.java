@@ -5,5 +5,7 @@ public enum SourceType {
     EXCEL,
     XML,
     REST,
-    DATABASE
+    DATABASE,
+    MONGODB,
+    SUPABASE
 }

@@ -18,24 +18,32 @@ public final class CatalogImportService {
 
     public CatalogDtos.Preview previewFile(MultipartFile file, Map<String, String> mapping) {
         ProductSource source = fileSource(file);
-        return source.preview(new ImportContext(file, null, mapping, null, null));
+        return source.preview(new ImportContext(file, null, mapping, null, null, null, null));
     }
 
     public CatalogDtos.ImportResponse importFile(java.util.UUID tenantId, MultipartFile file, Map<String, String> mapping) {
         SourceType type = fileType(file);
-        return run(tenantId, type, new ImportContext(file, null, mapping, null, null));
+        return run(tenantId, type, new ImportContext(file, null, mapping, null, null, null, null));
     }
 
     public CatalogDtos.ImportResponse importXml(java.util.UUID tenantId, MultipartFile file, MultipartFile xsd) {
-        return run(tenantId, SourceType.XML, new ImportContext(file, xsd, Map.of(), null, null));
+        return run(tenantId, SourceType.XML, new ImportContext(file, xsd, Map.of(), null, null, null, null));
     }
 
     public CatalogDtos.ImportResponse importRest(java.util.UUID tenantId, CatalogDtos.RestImportRequest request) {
-        return run(tenantId, SourceType.REST, new ImportContext(null, null, Map.of(), request, null));
+        return run(tenantId, SourceType.REST, new ImportContext(null, null, Map.of(), request, null, null, null));
     }
 
     public CatalogDtos.ImportResponse importDatabase(java.util.UUID tenantId, CatalogDtos.DatabaseImportRequest request) {
-        return run(tenantId, SourceType.DATABASE, new ImportContext(null, null, Map.of(), null, request));
+        return run(tenantId, SourceType.DATABASE, new ImportContext(null, null, Map.of(), null, request, null, null));
+    }
+
+    public CatalogDtos.ImportResponse importMongodb(java.util.UUID tenantId, CatalogDtos.MongoImportRequest request) {
+        return run(tenantId, SourceType.MONGODB, new ImportContext(null, null, Map.of(), null, null, request, null));
+    }
+
+    public CatalogDtos.ImportResponse importSupabase(java.util.UUID tenantId, CatalogDtos.SupabaseImportRequest request) {
+        return run(tenantId, SourceType.SUPABASE, new ImportContext(null, null, Map.of(), null, null, null, request));
     }
 
     private CatalogDtos.ImportResponse run(java.util.UUID tenantId, SourceType type, ImportContext context) {

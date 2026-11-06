@@ -73,6 +73,22 @@ public final class CatalogController {
         return importResponse(imports.importDatabase(tenant.tenantId(), request));
     }
 
+    @PostMapping(path = "/import/mongodb", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CatalogDtos.ImportResponse> importMongodb(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CatalogDtos.MongoImportRequest request) {
+        var tenant = tenants.requireManager(jwt);
+        return importResponse(imports.importMongodb(tenant.tenantId(), request));
+    }
+
+    @PostMapping(path = "/import/supabase", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CatalogDtos.ImportResponse> importSupabase(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CatalogDtos.SupabaseImportRequest request) {
+        var tenant = tenants.requireManager(jwt);
+        return importResponse(imports.importSupabase(tenant.tenantId(), request));
+    }
+
     @GetMapping("/current")
     public ResponseEntity<CatalogDtos.CurrentCatalogue> current(@AuthenticationPrincipal Jwt jwt) {
         var tenant = tenants.require(jwt);

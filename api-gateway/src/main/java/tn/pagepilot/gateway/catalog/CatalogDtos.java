@@ -61,4 +61,18 @@ public final class CatalogDtos {
 
     public record RowError(int row, String code, String message) {
     }
+
+    public record MongoImportRequest(
+            @NotBlank @Size(max = 1024) String connectionUri,
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{1,63}") String database,
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{1,63}") String collection,
+            @NotNull @Size(min = 6, max = 9) Map<String, @NotBlank @Size(max = 128) String> fields) {
+    }
+
+    public record SupabaseImportRequest(
+            @NotBlank @Size(max = 512) String projectUrl,
+            @NotBlank @Size(max = 512) String apiKey,
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{1,63}") String tableName,
+            @NotNull @Size(min = 6, max = 9) Map<String, @NotBlank @Size(max = 128) String> columns) {
+    }
 }

@@ -2,7 +2,7 @@
 
 PagePilot est une plateforme SaaS de gestion de Pages Facebook augmentée par IA, développée dans le cadre du cours d'**Architecture Orientée Services (SOA)**.
 
-Le projet a été modernisé vers une architecture **SOA RESTful** avec **échange de données XML**, **validation stricte par schémas XSD (W3C)**, un moteur **IA Groundé sur catalogue (RAG XPath)** et un frontend moderne sous **React 19 + Vite JS**.
+Le projet a été modernisé vers une architecture **SOA RESTful** avec **échange de données XML**, **validation stricte par schémas XSD (W3C)**, un moteur **IA Groundé sur catalogue (RAG XPath)**, des connecteurs vers des bases de données externes (**MongoDB**, **Supabase**, **SQL**) et fichiers (**Excel / CSV**), ainsi qu'un frontend moderne sous **React 19 + Vite JS**.
 
 ---
 
@@ -23,30 +23,68 @@ Le projet a été modernisé vers une architecture **SOA RESTful** avec **échan
                              |     http://localhost:8080     |
                              +---------------+---------------+
                                              |
-                   +-------------------------+-------------------------+
-                   |                         |                         |
-                   v                         v                         v
-     +---------------------------+  +-----------------+  +---------------------------+
-     |   Moteur XML & XSD Core   |  |   Moteur IA     |  |   Mock Meta Graph v27.0   |
-     |   Validation catalogue.xsd|  |   RAG XPath 1.0 |  |   Simulateur Webhook HMAC |
-     |   Blindage Anti-XXE       |  |   Anti-Injection|  |   http://localhost:8090   |
-     +---------------------------+  +-----------------+  +---------------------------+
+       +--------------------+----------------+--------------------+--------------------+
+       |                    |                |                    |                    |
+       v                    v                v                    v                    v
++--------------+   +-----------------+ +-----------+   +--------------------+  +---------------+
+| Moteur XML   |   |   Moteur IA     | | Connecteurs   |   | Mock Meta Graph    |  | Bases Clients |
+| catalogue.xsd|   |   Gemini/OpenAI | | Données       |   | v27.0 (Simulateur) |  | - MongoDB     |
+| Anti-XXE     |   |   RAG XPath 1.0 | | Excel/CSV/XML |   | Webhook HMAC       |  | - Supabase    |
+| Schema Valid |   |   Anti-Injection| | SQL & REST    |   | http://localhost:8090| - PostgreSQL |
++--------------+   +-----------------+ +-----------+   +--------------------+  +---------------+
 ```
 
 ---
 
 ## 2. Technologies Utilisées
 
-* **Backend :** Java 25 LTS, Spring Boot 3.5.16, Spring Security 6 (JWT HS256, CSRF), Flyway V3
+* **Backend :** Java 25 LTS, Spring Boot 3.5.16, Spring Security 6 (JWT HS256, CSRF), Flyway V4
 * **Échange de Données :** XML (`application/xml`), XML Schema (`catalogue.xsd`, `service-types.xsd`), XPath 1.0 paramétré
 * **Sécurité XML :** Blindage OWASP (cap 1 Mo, DTD désactivé, protection XXE)
-* **Intelligence Artificielle :** RAG déterministe sur XML (Zéro-Hallucination), garde-fous anti-injection, routage automatique vers opérateur humain
-* **Frontend :** React 19, Vite JS, React Router 7, Axios, Lucide Icons, Glassmorphism UI
+* **Bases de Données & Imports Externes :**
+  * **Fichiers Excel (.xlsx, .xls) :** Apache POI 6.0.0 avec protection anti-bombe Zip (`ExcelSecurityLimits`)
+  * **Fichiers CSV :** Apache Commons CSV avec encodage UTF-8 et limitation DoS
+  * **MongoDB Atlas :** Connecteur REST via MongoDB Atlas Data API avec mapping de champs et types étendus (`$oid`, `$numberDecimal`)
+  * **Supabase :** Connecteur PostgREST avec authentification par clé API (`apikey` et `Bearer`)
+  * **Bases SQL :** JDBC direct sécurisé SSL (PostgreSQL, MySQL) avec inspection dynamique des tables/colonnes
+  * **APIs REST Externes :** Consommation d'endpoints JSON distants avec extraction par JSON Pointer
+* **Intelligence Artificielle :** Google Gemini Flash (recommandé), OpenAI GPT-4o, ou Simulateur Démo local ; RAG déterministe sur catalogue XML (Zéro-Hallucination)
+* **Frontend :** React 19, Vite JS, React Router 7, Axios, Lucide Icons, Glassmorphism UI, composant personnalisé `ModernSelect`
 * **Intégration Réseaux Sociaux :** Meta Graph API v27.0, Webhooks signés HMAC-SHA256, tokens chiffrés AES-256-GCM
 
 ---
 
-## 3. Matrice des Endpoints REST
+## 3. Gestion du Catalogue & Liaison de Données (Nouveautés)
+
+Les clients peuvent alimenter leur catalogue de produits de 5 façons différentes :
+
+### A. Fichier Excel (`.xlsx`, `.xls`) ou CSV
+* Glisser-déposer de fichiers de catalogue contenant les produits.
+* **Colonnes obligatoires :** `id`, `name`, `category`, `price`, `currency`, `stock`.
+* **Colonnes optionnelles :** `discountedPrice`, `description`, `url`.
+* Prévisualisation instantanée (`/api/catalogues/preview/file`) avant injection définitive.
+* Protection anti-DoS intégrée : maximum 10 000 lignes et 50 colonnes.
+
+### B. MongoDB Atlas
+* Connexion sans dépendance native lourde grâce à l'**Atlas Data API**.
+* Paramètres requis : URL Data API avec clé (`connectionUri?apiKey=...`), nom de la base de données (`database`), nom de la collection (`collection`).
+* Mapping personnalisé des champs document vers le modèle produit PagePilot.
+
+### C. Supabase
+* Connexion directe à l'API PostgREST de Supabase.
+* Paramètres requis : URL du projet (`https://xyz.supabase.co`), clé d'API (`anon` ou `service_role`), nom de la table (`tableName`).
+* Mapping automatique ou manuel des colonnes PostgreSQL vers les attributs produit.
+
+### D. Base de Données SQL (PostgreSQL / MySQL)
+* Connexion JDBC directe avec mode `READ ONLY` forcé et timeout strict (8 secondes).
+* Validation d'hôte sur liste blanche pour éviter les attaques SSRF.
+
+### E. API REST Externe
+* Consommation d'un endpoint JSON tiers avec token Bearer optionnel et navigation par JSON Pointer (`/items`, `/data/products`).
+
+---
+
+## 4. Matrice des Endpoints REST
 
 | Méthode | Endpoint | Format In | Format Out | Rôle |
 |:---:|:---|:---:|:---:|:---|
@@ -54,55 +92,79 @@ Le projet a été modernisé vers une architecture **SOA RESTful** avec **échan
 | `POST` | `/api/auth/register` | `application/json` | `application/json` | Inscription nouveau tenant |
 | `POST` | `/api/auth/login` | `application/json` | `application/json` | Connexion & émission cookie `PP_ACCESS` |
 | `GET` | `/api/profile` | - | `application/xml` | Consultation du profil tenant |
-| `PUT` | `/api/profile` | `application/xml` | `application/xml` | Mise à jour du nom et de la langue par défaut |
-| `GET` | `/api/catalogue` | - | `application/xml` | Récupération du catalogue XML validé |
-| `POST` | `/api/catalogue/import` | `multipart/form-data` | `application/xml` | Import & validation stricte selon `catalogue.xsd` |
-| `GET` | `/api/catalogue/products` | Query Params | `application/xml` | Recherche produits par catégorie / prix |
-| `POST` | `/api/inbox/process` | `application/xml` | `application/xml` | Traitement IA d'un message client Facebook |
-| `POST` | `/api/content/generate-post` | `application/xml` | `application/xml` | Génération de variantes de posts avec preuves XML |
+| `PUT` | `/api/profile` | `application/xml` | `application/xml` | Mise à jour du profil en XML |
+| `GET` | `/api/catalogue` | - | `application/xml` | Récupération du catalogue XML validé (`catalogue.xsd`) |
+| `POST` | `/api/catalogue/import` | `multipart/form-data` | `application/xml` | Import XML validé par schéma XSD |
+| `POST` | `/api/catalogues/preview/file` | `multipart/form-data` | `application/json` | Prévisualisation d'un fichier Excel ou CSV |
+| `POST` | `/api/catalogues/import/file` | `multipart/form-data` | `application/json` | Import effectif d'un fichier Excel ou CSV |
+| `POST` | `/api/catalogues/import/mongodb` | `application/json` | `application/json` | Import produits depuis MongoDB Atlas Data API |
+| `POST` | `/api/catalogues/import/supabase` | `application/json` | `application/json` | Import produits depuis Supabase PostgREST |
+| `POST` | `/api/catalogues/import/database` | `application/json` | `application/json` | Import produits depuis PostgreSQL ou MySQL |
+| `POST` | `/api/catalogues/import/rest` | `application/json` | `application/json` | Import produits depuis une API REST distante |
+| `GET` | `/api/catalogues/current` | - | `application/json` | État courant et compteurs du catalogue |
+| `GET` | `/api/catalogues/history` | - | `application/json` | Historique des imports (+ajoutés, ~modifiés, -supprimés) |
+| `GET` | `/api/config/keys` | - | `application/json` ou `XML` | Consultation des clés API enregistrées (masquées) |
+| `PUT` | `/api/config/keys` | `application/json` | `application/json` | Sauvegarde chiffrée des clés IA et Meta Graph |
+| `POST` | `/api/config/keys/test-ai` | `application/json` | `application/json` | Test en direct de l'inférence IA (Gemini/OpenAI) |
+| `POST` | `/api/config/keys/test-meta` | `application/json` | `application/json` | Test du jeton d'accès Page Meta Graph API |
+| `POST` | `/api/inbox/process` | `application/xml` | `application/xml` | Traitement IA d'un message client avec scoring |
+| `POST` | `/api/content/generate-post` | `application/xml` | `application/xml` | Génération de variantes de posts ancrées sur XML |
 | `GET` | `/api/pages` | - | `application/xml` | Liste des pages Facebook connectées |
 | `DELETE` | `/api/pages/{pageId}` | - | `application/xml` | Déconnexion d'une page Facebook |
 | `POST` | `/api/meta/webhook` | `application/json` | `application/json` | Ingestion des webhooks Meta signés HMAC |
 
 ---
 
-## 4. Démarrage Rapide
+## 5. Configuration des Clés API & Guides Illustrés
+
+La page `/keys` propose la saisie et le test en temps réel de deux clés indispensables :
+1. **Clé 1 — Intelligence Artificielle :** Google Gemini (quota gratuit, 15 req/min, 1M tokens) ou OpenAI.
+2. **Clé 2 — Meta Graph API Facebook :** Page Access Token (`EAABwz...`) et ID numérique de page Facebook.
+
+Pour assister l'utilisateur, des **guides interactifs pas-à-pas** sont intégrés directement dans l'interface, incluant :
+* Des **véritables captures d'écran** du portail *Meta for Developers* et *Google AI Studio*.
+* Un **curseur de souris animé interactif** pointant avec précision sur les boutons à cliquer.
+* Un **stepper pédagogique** avec barre de progression et copie en un clic des permissions Facebook requises (`pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_messaging`).
+
+---
+
+## 6. Démarrage Rapide
 
 ### A. Démarrer le Backend
 ```powershell
 # Compiler et lancer l'API Gateway REST
 mvn --batch-mode clean package -DskipTests
-java "-Dserver.port=8080" -jar api-gateway/target/api-gateway-0.1.0-SNAPSHOT.jar
+java "-Dspring.profiles.active=local" -jar api-gateway/target/api-gateway-0.1.0-SNAPSHOT.jar
+# L'API tourne sur http://localhost:8080
 ```
 
-### B. Démarrer le Simulateur Meta (Optionnel pour démo)
+### B. Démarrer le Simulateur Meta (pour tests locaux)
 ```powershell
 java "-Dserver.port=8090" -jar mock-meta/target/mock-meta-0.1.0-SNAPSHOT.jar
+# Le simulateur tourne sur http://localhost:8090
 ```
 
 ### C. Démarrer le Frontend Web
 ```powershell
 cd frontend
 npm install
-npm run dev
-# L'interface est disponible sur http://localhost:3000
+npm run dev -- --host
+# L'interface est accessible sur http://localhost:3000
 ```
 
 ---
 
-## 5. Exécution des Tests E2E Automatisés
+## 7. Exécution des Suites de Tests E2E
 
-Un script de test de bout en bout valide l'ensemble des flux REST XML :
+Le projet inclut trois suites de tests automatisés de bout en bout couvrant 100% des exigences :
 
 ```powershell
+# 1. Test des services métier REST XML (Profil, Catalogue XSD, Contenu IA, Inbox, Pages)
 node test-e2e-rest.js
-```
 
-Résultats vérifiés :
-* Validation CSRF & Inscription dynamique
-* Vérification email via boîte dev
-* Authentification JWT avec cookie `PP_ACCESS`
-* Consultation et mise à jour de profil en XML
-* Importation et validation XSD de catalogue
-* Génération de variantes Facebook ancrées sur catalogue XML
-* Traitement de messagerie avec scoring de confiance
+# 2. Test de la configuration des clés API (Masquage, Chiffrement, Test IA, Connexion Page)
+node test-e2e-keys.js
+
+# 3. Test des connecteurs de catalogue (Import CSV/Excel, Validation MongoDB & Supabase, XML courant)
+node test-e2e-catalogue.js
+```

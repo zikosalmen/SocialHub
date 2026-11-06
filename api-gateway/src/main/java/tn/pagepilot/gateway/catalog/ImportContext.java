@@ -8,5 +8,7 @@ public record ImportContext(
         MultipartFile xsd,
         Map<String, String> columns,
         CatalogDtos.RestImportRequest restRequest,
-        CatalogDtos.DatabaseImportRequest databaseRequest) {
+        CatalogDtos.DatabaseImportRequest databaseRequest,
+        CatalogDtos.MongoImportRequest mongoRequest,
+        CatalogDtos.SupabaseImportRequest supabaseRequest) {
 }
