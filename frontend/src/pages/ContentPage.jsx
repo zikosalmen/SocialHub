@@ -1,6 +1,21 @@
 import { useState } from 'react';
 import { generatePost } from '../api/contentApi';
 import { Sparkles, Copy, CheckCheck, Code2, AlertCircle, FileText } from 'lucide-react';
+import ModernSelect from '../components/ModernSelect';
+
+const LANGUAGE_OPTIONS = [
+  { value: 'fr', label: '🇫🇷 Français' },
+  { value: 'en', label: '🇬🇧 English' },
+  { value: 'ar', label: '🇹🇳 العربية (RTL)' },
+];
+
+const VARIANT_OPTIONS = [
+  { value: 1, label: '1 variante' },
+  { value: 2, label: '2 variantes' },
+  { value: 3, label: '3 variantes' },
+  { value: 4, label: '4 variantes' },
+  { value: 5, label: '5 variantes' },
+];
 
 export default function ContentPage() {
   const [objective, setObjective] = useState('');
@@ -102,48 +117,24 @@ export default function ContentPage() {
               <label style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
                 Langue du Contenu
               </label>
-              <select
+              <ModernSelect
                 value={language}
-                onChange={e => setLanguage(e.target.value)}
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: '#f8fafc',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                <option value="fr">🇫🇷 Français</option>
-                <option value="en">🇬🇧 English</option>
-                <option value="ar">🇹🇳 العربية (RTL)</option>
-              </select>
+                onChange={setLanguage}
+                options={LANGUAGE_OPTIONS}
+                width="180px"
+              />
             </div>
 
             <div>
               <label style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
                 Nombre de Variantes
               </label>
-              <select
+              <ModernSelect
                 value={variants}
-                onChange={e => setVariants(Number(e.target.value))}
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: '#f8fafc',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                {[1, 2, 3, 4, 5].map(n => (
-                  <option key={n} value={n}>{n} variante{n > 1 ? 's' : ''}</option>
-                ))}
-              </select>
+                onChange={setVariants}
+                options={VARIANT_OPTIONS}
+                width="160px"
+              />
             </div>
 
             <button

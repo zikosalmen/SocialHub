@@ -13,6 +13,10 @@ html, body {
   height: 100%;
 }
 
+:root {
+  color-scheme: dark;
+}
+
 body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: #070a12;
@@ -28,6 +32,34 @@ body {
 
 input, select, textarea, button {
   font-family: inherit;
+}
+
+/* Force dark theme and beautiful modern readable text for all native select dropdowns */
+select {
+  color-scheme: dark !important;
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+}
+
+select option, optgroup {
+  color-scheme: dark !important;
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  padding: 8px 12px !important;
+}
+
+select option:checked {
+  background-color: #1e293b !important;
+  color: #38bdf8 !important;
+  font-weight: 700 !important;
+}
+
+select option:hover,
+select option:focus {
+  background-color: #1e293b !important;
+  color: #38bdf8 !important;
 }
 
 code, pre {

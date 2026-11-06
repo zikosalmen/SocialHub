@@ -20,6 +20,8 @@ import geminiStep1Img from '../assets/gemini-step1-home.png';
 import geminiStep2Img from '../assets/gemini-step2-get-api-key.jpg';
 import geminiStep3Img from '../assets/gemini-step3-create-key.jpg';
 
+import ModernSelect from '../components/ModernSelect';
+
 const FacebookIcon = ({ size = 18, color = 'currentColor' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
@@ -473,19 +475,20 @@ export default function ApiKeysPage() {
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
                 Fournisseur IA
               </label>
-              <select
+              <ModernSelect
                 value={aiProvider}
-                onChange={(e) => {
-                  setAiProvider(e.target.value);
-                  if (e.target.value === 'gemini') setAiModel('gemini-1.5-flash');
-                  if (e.target.value === 'openai') setAiModel('gpt-4o-mini');
+                onChange={(val) => {
+                  setAiProvider(val);
+                  if (val === 'gemini') setAiModel('gemini-1.5-flash');
+                  if (val === 'openai') setAiModel('gpt-4o-mini');
                 }}
-                style={{ ...inputStyle, fontFamily: 'inherit', cursor: 'pointer' }}
-              >
-                <option value="gemini" style={{ background: '#0f172a' }}>Google Gemini (Recommandé & Gratuit)</option>
-                <option value="openai" style={{ background: '#0f172a' }}>OpenAI (ChatGPT)</option>
-                <option value="demo" style={{ background: '#0f172a' }}>Simulateur Démo Local (sans clé)</option>
-              </select>
+                options={[
+                  { value: 'gemini', label: 'Google Gemini (Recommandé & Gratuit)' },
+                  { value: 'openai', label: 'OpenAI (ChatGPT)' },
+                  { value: 'demo', label: 'Simulateur Démo Local (sans clé)' },
+                ]}
+                width="100%"
+              />
             </div>
 
             {/* Model Selector */}
@@ -494,24 +497,23 @@ export default function ApiKeysPage() {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
                   Modèle d'inférence
                 </label>
-                <select
+                <ModernSelect
                   value={aiModel}
-                  onChange={(e) => setAiModel(e.target.value)}
-                  style={{ ...inputStyle, fontFamily: 'inherit', cursor: 'pointer' }}
-                >
-                  {aiProvider === 'gemini' ? (
-                    <>
-                      <option value="gemini-1.5-flash" style={{ background: '#0f172a' }}>gemini-1.5-flash (Ultra rapide & Recommandé)</option>
-                      <option value="gemini-2.0-flash" style={{ background: '#0f172a' }}>gemini-2.0-flash (Nouvelle génération)</option>
-                      <option value="gemini-1.5-pro" style={{ background: '#0f172a' }}>gemini-1.5-pro (Raisonnement avancé)</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="gpt-4o-mini" style={{ background: '#0f172a' }}>gpt-4o-mini (Économique & Efficace)</option>
-                      <option value="gpt-4o" style={{ background: '#0f172a' }}>gpt-4o (Modèle complet)</option>
-                    </>
-                  )}
-                </select>
+                  onChange={setAiModel}
+                  options={
+                    aiProvider === 'gemini'
+                      ? [
+                          { value: 'gemini-1.5-flash', label: 'gemini-1.5-flash (Ultra rapide & Recommandé)' },
+                          { value: 'gemini-2.0-flash', label: 'gemini-2.0-flash (Nouvelle génération)' },
+                          { value: 'gemini-1.5-pro', label: 'gemini-1.5-pro (Raisonnement avancé)' },
+                        ]
+                      : [
+                          { value: 'gpt-4o-mini', label: 'gpt-4o-mini (Économique & Efficace)' },
+                          { value: 'gpt-4o', label: 'gpt-4o (Modèle complet)' },
+                        ]
+                  }
+                  width="100%"
+                />
               </div>
             )}
 

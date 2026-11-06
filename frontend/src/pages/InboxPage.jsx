@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { processMessage } from '../api/inboxApi';
 import { MessageSquare, Send, User, Bot, AlertTriangle, Code2, ShieldCheck, Sparkles } from 'lucide-react';
+import ModernSelect from '../components/ModernSelect';
+
+const LANGUAGE_OPTIONS = [
+  { value: 'fr', label: '🇫🇷 FR' },
+  { value: 'en', label: '🇬🇧 EN' },
+  { value: 'ar', label: '🇹🇳 AR' },
+];
 
 function MessageBubble({ role, text, action, confidence, rawXml }) {
   const isBot = role === 'bot';
@@ -210,24 +217,13 @@ export default function InboxPage() {
           alignItems: 'center',
           borderRadius: '0 0 16px 16px',
         }}>
-          <select
+          <ModernSelect
             value={language}
-            onChange={e => setLanguage(e.target.value)}
-            style={{
-              padding: '10px 12px',
-              borderRadius: '8px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              color: '#f8fafc',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            <option value="fr">🇫🇷 FR</option>
-            <option value="en">🇬🇧 EN</option>
-            <option value="ar">🇹🇳 AR</option>
-          </select>
+            onChange={setLanguage}
+            options={LANGUAGE_OPTIONS}
+            compact={true}
+            width="110px"
+          />
 
           <input
             value={input}

@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
 import { getProfile, updateProfile } from '../api/profileApi';
 import { User, Save, CheckCircle2, AlertCircle, Shield, Building, Globe } from 'lucide-react';
+import ModernSelect from '../components/ModernSelect';
+
+const LANGUAGE_OPTIONS = [
+  { value: 'fr', label: '🇫🇷 Français (fr)' },
+  { value: 'en', label: '🇬🇧 English (en)' },
+  { value: 'ar', label: '🇹🇳 العربية (ar)' },
+];
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState({ tenantId: '', displayName: '', defaultLanguage: 'fr' });
@@ -139,15 +146,12 @@ export default function ProfilePage() {
             <label style={{ color: '#cbd5e1', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
               Langue par Défaut de la Marque
             </label>
-            <select
+            <ModernSelect
               value={profile.defaultLanguage}
-              onChange={e => setProfile(p => ({ ...p, defaultLanguage: e.target.value }))}
-              style={{ ...inputStyle, cursor: 'pointer' }}
-            >
-              <option value="fr">🇫🇷 Français (fr)</option>
-              <option value="en">🇬🇧 English (en)</option>
-              <option value="ar">🇹🇳 العربية (ar)</option>
-            </select>
+              onChange={val => setProfile(p => ({ ...p, defaultLanguage: val }))}
+              options={LANGUAGE_OPTIONS}
+              width="100%"
+            />
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: '10px' }}>
