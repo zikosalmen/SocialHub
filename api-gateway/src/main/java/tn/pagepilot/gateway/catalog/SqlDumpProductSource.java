@@ -265,3 +265,4 @@ public final class SqlDumpProductSource extends TabularProductSource {
         return trimmed;
     }
 }
+

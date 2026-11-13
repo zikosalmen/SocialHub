@@ -197,3 +197,4 @@ public final class MongoDumpProductSource implements ProductSource {
 
     private record ParsedResult(List<ProductRecord> products, List<CatalogDtos.RowError> errors) {}
 }
+

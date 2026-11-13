@@ -32,22 +32,38 @@ const FacebookIcon = ({ size = 18, color = 'currentColor' }) => (
 // COMPOSANT CURSEUR SOURIS ANIMÉ (ANIMATED MOUSE CURSOR)
 // -------------------------------------------------------------
 function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '#38bdf8' }) {
+  const xNum = parseFloat(x) || 50;
+  const yNum = parseFloat(y) || 50;
+
+  // Détection intelligente : si le curseur est à droite (>50%), l'étiquette s'affiche vers la gauche
+  // pour ne JAMAIS déborder ni être coupée par le bord du conteneur.
+  const isRight = xNum > 50;
+  const isBottom = yNum > 60;
+
   return (
     <div style={{
       position: 'absolute',
       left: x,
       top: y,
       pointerEvents: 'none',
-      zIndex: 50,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'flex-start',
+      zIndex: 60,
       animation: 'cursorClickAnim 2.4s infinite ease-in-out',
       transition: 'left 0.4s cubic-bezier(0.4, 0, 0.2, 1), top 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
     }}>
-      <div style={{ position: 'relative' }}>
-        {/* Curseur souris SVG haute précision avec ombre portée */}
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.85))' }}>
+      {/* Pointeur curseur SVG avec onde de clic à la pointe */}
+      <div style={{ position: 'relative', width: '28px', height: '28px' }}>
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            filter: 'drop-shadow(0 3px 8px rgba(0,0,0,0.9))'
+          }}
+        >
           <path
             d="M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z"
             fill={color}
@@ -56,30 +72,46 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
             strokeLinejoin="round"
           />
         </svg>
-        {/* Onde de clic animée (Ripple effect) */}
-        <span className="cursor-ripple" style={{ borderColor: color }} />
+        {/* Onde de clic animée (Ripple effect) à la pointe de la flèche */}
+        <span
+          className="cursor-ripple"
+          style={{
+            position: 'absolute',
+            top: '3px',
+            left: '5px',
+            borderColor: color
+          }}
+        />
       </div>
 
       {label && (
         <div style={{
-          marginTop: '3px', marginLeft: '16px',
-          background: 'rgba(15, 23, 42, 0.95)',
+          position: 'absolute',
+          // Si le curseur est à droite, l'étiquette part vers la gauche
+          ...(isRight
+            ? { right: '14px' }
+            : { left: '20px' }),
+          // Si le curseur est en bas, l'étiquette s'affiche au-dessus
+          ...(isBottom
+            ? { bottom: '26px' }
+            : { top: '22px' }),
+          background: 'rgba(15, 23, 42, 0.96)',
           border: `1.5px solid ${color}`,
           borderRadius: '8px',
-          padding: '5px 12px',
+          padding: '6px 12px',
           color: '#ffffff',
           fontSize: '11px',
           fontWeight: 700,
-          boxShadow: '0 8px 24px rgba(0,0,0,0.7)',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.9), 0 0 12px ' + color + '40',
           whiteSpace: 'nowrap',
           display: 'flex',
           alignItems: 'center',
           gap: '6px',
           letterSpacing: '0.2px',
-          backdropFilter: 'blur(8px)'
+          backdropFilter: 'blur(8px)',
         }}>
-          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: color, display: 'inline-block' }} />
-          {label}
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: color, display: 'inline-block', flexShrink: 0 }} />
+          <span>{label}</span>
         </div>
       )}
     </div>
@@ -200,17 +232,18 @@ function RealScreenshotViewer({ imageSrc, alt, url, cursorX, cursorY, cursorLabe
           }}
         />
 
-        {/* Curseur animé */}
-        {imgLoaded && <AnimatedCursor x={cursorX} y={cursorY} label={cursorLabel} color={cursorColor} />}
-
         {/* Gradient bas pour fondu vers le panneau d'infos */}
         {imgLoaded && (
           <div style={{
-            position: 'absolute', bottom: 0, left: 0, right: 0, height: '60px',
-            background: 'linear-gradient(to top, #070a12, transparent)',
+            position: 'absolute', bottom: 0, left: 0, right: 0, height: '40px',
+            background: 'linear-gradient(to top, rgba(7, 10, 18, 0.8), transparent)',
             pointerEvents: 'none',
+            zIndex: 10,
           }} />
         )}
+
+        {/* Curseur animé — zIndex 60, toujours au premier plan */}
+        {imgLoaded && <AnimatedCursor x={cursorX} y={cursorY} label={cursorLabel} color={cursorColor} />}
       </div>
     </div>
   );
@@ -918,12 +951,12 @@ export default function ApiKeysPage() {
 
               {/* Image pleine largeur */}
               <div style={{ width: '100%' }}>
-                {metaStep === 1 && <RealScreenshotViewer imageSrc={metaStep1Img} alt="Meta for Developers" url="https://developers.facebook.com" cursorX="88%" cursorY="10%" cursorLabel="1. Cliquer sur 'Mes applications'" cursorColor="#38bdf8" />}
-                {metaStep === 2 && <RealScreenshotViewer imageSrc={metaStep2Img} alt="Créer une app Meta" url="https://developers.facebook.com/apps/create" cursorX="50%" cursorY="47%" cursorLabel="2. Sélectionner 'Business'" cursorColor="#38bdf8" />}
-                {metaStep === 3 && <RealScreenshotViewer imageSrc={metaStep3Img} alt="Menu Outils Meta" url="https://developers.facebook.com/tools/explorer" cursorX="52%" cursorY="10%" cursorLabel="3. Outils › Explorateur Graph API" cursorColor="#38bdf8" />}
-                {metaStep === 4 && <RealScreenshotViewer imageSrc={metaStep4Img} alt="Graph API Explorer" url="https://developers.facebook.com/tools/explorer" cursorX="78%" cursorY="45%" cursorLabel="4. Sélectionner votre Page Facebook" cursorColor="#38bdf8" />}
-                {metaStep === 5 && <RealScreenshotViewer imageSrc={metaStep5Img} alt="Générer le jeton" url="https://developers.facebook.com/tools/explorer" cursorX="78%" cursorY="74%" cursorLabel="5. Clic sur Generate Access Token" cursorColor="#38bdf8" />}
-                {metaStep === 6 && <RealScreenshotViewer imageSrc={metaStep6Img} alt="Page ID Facebook" url="https://www.facebook.com › À propos › Transparence" cursorX="34%" cursorY="78%" cursorLabel="6. Copier l'ID numérique de votre Page" cursorColor="#38bdf8" />}
+                {metaStep === 1 && <RealScreenshotViewer imageSrc={metaStep1Img} alt="Meta for Developers" url="https://developers.facebook.com" cursorX="85%" cursorY="7%" cursorLabel="1. Se connecter / Mes applications" cursorColor="#38bdf8" />}
+                {metaStep === 2 && <RealScreenshotViewer imageSrc={metaStep2Img} alt="Créer une app Meta" url="https://developers.facebook.com/apps/create" cursorX="48%" cursorY="44%" cursorLabel="2. Sélectionner 'Business' (Entreprise)" cursorColor="#38bdf8" />}
+                {metaStep === 3 && <RealScreenshotViewer imageSrc={metaStep3Img} alt="Menu Outils Meta" url="https://developers.facebook.com/tools/explorer" cursorX="56%" cursorY="14%" cursorLabel="3. Outils › Explorateur Graph API" cursorColor="#38bdf8" />}
+                {metaStep === 4 && <RealScreenshotViewer imageSrc={metaStep4Img} alt="Graph API Explorer" url="https://developers.facebook.com/tools/explorer" cursorX="80%" cursorY="38%" cursorLabel="4. Choisir votre Page Facebook" cursorColor="#38bdf8" />}
+                {metaStep === 5 && <RealScreenshotViewer imageSrc={metaStep5Img} alt="Générer le jeton" url="https://developers.facebook.com/tools/explorer" cursorX="80%" cursorY="68%" cursorLabel="5. Clic sur 'Generate Access Token'" cursorColor="#38bdf8" />}
+                {metaStep === 6 && <RealScreenshotViewer imageSrc={metaStep6Img} alt="Page ID Facebook" url="https://www.facebook.com › À propos › Transparence" cursorX="35%" cursorY="66%" cursorLabel="6. Copier l'ID numérique de votre Page" cursorColor="#38bdf8" />}
               </div>
 
               {/* Panneau d'explication sous l'image */}
@@ -1113,9 +1146,9 @@ export default function ApiKeysPage() {
 
               {/* Image pleine largeur */}
               <div style={{ width: '100%' }}>
-                {geminiStep === 1 && <RealScreenshotViewer imageSrc={geminiStep1Img} alt="Google AI Studio" url="https://aistudio.google.com" cursorX="88%" cursorY="10%" cursorLabel="1. Se connecter avec votre compte Google" cursorColor="#818cf8" />}
-                {geminiStep === 2 && <RealScreenshotViewer imageSrc={geminiStep2Img} alt="Get API Key" url="https://aistudio.google.com/app/apikey" cursorX="12%" cursorY="38%" cursorLabel="2. Clic sur 'Get API key' dans le menu" cursorColor="#818cf8" />}
-                {geminiStep === 3 && <RealScreenshotViewer imageSrc={geminiStep3Img} alt="Créer clé API Gemini" url="https://aistudio.google.com/app/apikey" cursorX="32%" cursorY="42%" cursorLabel="3. Clic sur '+ Create API key'" cursorColor="#818cf8" />}
+                {geminiStep === 1 && <RealScreenshotViewer imageSrc={geminiStep1Img} alt="Google AI Studio" url="https://aistudio.google.com" cursorX="85%" cursorY="7%" cursorLabel="1. Se connecter avec votre compte Google" cursorColor="#818cf8" />}
+                {geminiStep === 2 && <RealScreenshotViewer imageSrc={geminiStep2Img} alt="Get API Key" url="https://aistudio.google.com/app/apikey" cursorX="13%" cursorY="36%" cursorLabel="2. Clic sur 'Get API key' dans le menu" cursorColor="#818cf8" />}
+                {geminiStep === 3 && <RealScreenshotViewer imageSrc={geminiStep3Img} alt="Créer clé API Gemini" url="https://aistudio.google.com/app/apikey" cursorX="26%" cursorY="38%" cursorLabel="3. Clic sur '+ Create API key'" cursorColor="#818cf8" />}
               </div>
 
               {/* Panneau d'explication sous l'image */}
