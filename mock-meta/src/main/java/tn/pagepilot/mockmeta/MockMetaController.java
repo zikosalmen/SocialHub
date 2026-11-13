@@ -112,6 +112,33 @@ public final class MockMetaController {
         return Map.of("access_token", DEMO_USER_TOKEN, "token_type", "bearer", "expires_in", 3600);
     }
 
+    @GetMapping("/{version}/me")
+    public Map<String, Object> me(
+            @PathVariable String version,
+            @RequestParam(name = "access_token", required = false) String accessToken,
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        requireVersion(version);
+        return Map.of("id", DEMO_PAGE_ID, "name", "PagePilot Demo Boutique");
+    }
+
+    @GetMapping("/{version}/{pageId}")
+    public ResponseEntity<?> getPage(
+            @PathVariable String version,
+            @PathVariable String pageId,
+            @RequestParam(name = "access_token", required = false) String accessToken,
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        requireVersion(version);
+        if ("invalid-page".equals(pageId) || pageId.startsWith("bad") || "unknown".equals(pageId)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("error", Map.of(
+                            "message", "(#100) Object with ID '" + pageId + "' does not exist, cannot be loaded due to missing permissions, or does not support this operation",
+                            "type", "GraphMethodException",
+                            "code", 100)));
+        }
+        return ResponseEntity.ok(Map.of("id", pageId, "name", DEMO_PAGE_ID.equals(pageId) ? "PagePilot Demo Boutique" : "Page " + pageId));
+    }
+
     @GetMapping("/{version}/me/accounts")
     public Map<String, Object> pages(@PathVariable String version,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {

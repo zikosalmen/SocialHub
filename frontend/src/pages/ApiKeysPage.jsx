@@ -35,10 +35,10 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
   const xNum = parseFloat(x) || 50;
   const yNum = parseFloat(y) || 50;
 
-  // Détection intelligente : si le curseur est à droite (>50%), l'étiquette s'affiche vers la gauche
-  // pour ne JAMAIS déborder ni être coupée par le bord du conteneur.
-  const isRight = xNum > 50;
-  const isBottom = yNum > 60;
+  // Détection intelligente : si le curseur est dans la moitié droite (>= 45%), l'étiquette s'affiche à GAUCHE
+  // pour ne JAMAIS déborder ni être coupée par le bord droit du conteneur.
+  const isRight = xNum >= 45;
+  const isBottom = yNum > 65;
 
   return (
     <div style={{
@@ -87,14 +87,14 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
       {label && (
         <div style={{
           position: 'absolute',
-          // Si le curseur est à droite, l'étiquette part vers la gauche
+          // Si le curseur est à droite, l'étiquette se place à gauche avec marge
           ...(isRight
-            ? { right: '14px' }
-            : { left: '20px' }),
-          // Si le curseur est en bas, l'étiquette s'affiche au-dessus
+            ? { right: '100%', marginRight: '8px' }
+            : { left: '100%', marginLeft: '8px' }),
+          // Si le curseur est en bas, l'étiquette s'aligne en bas
           ...(isBottom
-            ? { bottom: '26px' }
-            : { top: '22px' }),
+            ? { bottom: '0px' }
+            : { top: '0px' }),
           background: 'rgba(15, 23, 42, 0.96)',
           border: `1.5px solid ${color}`,
           borderRadius: '8px',
@@ -104,6 +104,9 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
           fontWeight: 700,
           boxShadow: '0 8px 24px rgba(0,0,0,0.9), 0 0 12px ' + color + '40',
           whiteSpace: 'nowrap',
+          maxWidth: '260px',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
           display: 'flex',
           alignItems: 'center',
           gap: '6px',
@@ -111,7 +114,7 @@ function AnimatedCursor({ x = '50%', y = '50%', label = 'Cliquer ici', color = '
           backdropFilter: 'blur(8px)',
         }}>
           <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: color, display: 'inline-block', flexShrink: 0 }} />
-          <span>{label}</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
         </div>
       )}
     </div>
@@ -382,8 +385,12 @@ export default function ApiKeysPage() {
         pageId: metaPageId
       });
       setMetaTestResult(res);
-      if (res.success && res.pageName && !metaPageName) {
-        setMetaPageName(res.pageName);
+      // Auto-remplissage immédiat de l'ID et du Nom dès que Meta répond
+      if (res.success && res.pageId) {
+        setMetaPageId(res.pageId);
+        if (res.pageName) {
+          setMetaPageName(res.pageName);
+        }
       }
     } catch (err) {
       setMetaTestResult({
@@ -755,27 +762,32 @@ export default function ApiKeysPage() {
               </div>
             </div>
 
-            {/* Page ID and Page Name */}
+            {/* Page ID and Page Name (Optionnels et auto-détectés) */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
-                  ID de la Page Facebook
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
+                  <span>ID de la Page Facebook</span>
+                  <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 400 }}>(Optionnel — auto-détecté)</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: 10482910398274"
+                  placeholder="Auto-détecté via votre jeton..."
                   value={metaPageId}
                   onChange={(e) => setMetaPageId(e.target.value)}
-                  style={inputStyle}
+                  style={{
+                    ...inputStyle,
+                    borderColor: metaTestResult && !metaTestResult.success && metaTestResult.errorTarget === 'pageId' ? '#f43f5e' : undefined
+                  }}
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
-                  Nom de la Page (Libellé)
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
+                  <span>Nom de la Page (Libellé)</span>
+                  <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 400 }}>(Optionnel — auto-détecté)</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: Ma Boutique FB"
+                  placeholder="Auto-détecté via votre jeton..."
                   value={metaPageName}
                   onChange={(e) => setMetaPageName(e.target.value)}
                   style={{ ...inputStyle, fontFamily: 'inherit' }}
@@ -783,17 +795,55 @@ export default function ApiKeysPage() {
               </div>
             </div>
 
-            {/* Meta Test Result Alert */}
+            {/* Note explicative : ID et Nom non obligatoires */}
+            <div style={{
+              fontSize: '11px', color: '#94a3b8',
+              background: 'rgba(56,189,248,0.04)', border: '1px solid rgba(56,189,248,0.12)',
+              borderRadius: '8px', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px'
+            }}>
+              <Info size={14} color="#38bdf8" style={{ flexShrink: 0 }} />
+              <span>
+                <strong>Astuce :</strong> L'ID et le Nom de Page sont <strong>facultatifs</strong>. Saisissez uniquement votre Jeton d'accès de Page, ils seront détectés automatiquement !
+              </span>
+            </div>
+
+            {/* Meta Test Result Alert spécialisée (distinction nette Jeton vs ID) */}
             {metaTestResult && (
               <div style={{
-                padding: '10px 14px', borderRadius: '8px', fontSize: '12px',
-                display: 'flex', alignItems: 'center', gap: '8px',
+                padding: '12px 14px', borderRadius: '10px', fontSize: '12px',
+                display: 'flex', flexDirection: 'column', gap: '8px',
                 background: metaTestResult.success ? 'rgba(16,185,129,0.1)' : 'rgba(244,63,94,0.1)',
                 border: metaTestResult.success ? '1px solid rgba(16,185,129,0.3)' : '1px solid rgba(244,63,94,0.3)',
                 color: metaTestResult.success ? '#34d399' : '#fb7185'
               }}>
-                {metaTestResult.success ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
-                <span>{metaTestResult.message}</span>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                  {metaTestResult.success ? (
+                    <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+                  ) : (
+                    <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+                  )}
+                  <span style={{ lineHeight: 1.5 }}>{metaTestResult.message}</span>
+                </div>
+                {metaTestResult.suggestedPageId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMetaPageId(metaTestResult.suggestedPageId);
+                      if (metaTestResult.suggestedPageName) {
+                        setMetaPageName(metaTestResult.suggestedPageName);
+                      }
+                      setMetaTestResult(null);
+                    }}
+                    style={{
+                      alignSelf: 'flex-start',
+                      marginTop: '4px', padding: '6px 12px', borderRadius: '6px',
+                      background: 'rgba(56,189,248,0.2)', border: '1px solid rgba(56,189,248,0.4)',
+                      color: '#38bdf8', fontSize: '11px', fontWeight: 600, cursor: 'pointer',
+                    }}
+                  >
+                    👉 Remplacer par l'ID réel détecté ({metaTestResult.suggestedPageId})
+                  </button>
+                )}
               </div>
             )}
 
@@ -953,7 +1003,7 @@ export default function ApiKeysPage() {
               <div style={{ width: '100%' }}>
                 {metaStep === 1 && <RealScreenshotViewer imageSrc={metaStep1Img} alt="Meta for Developers" url="https://developers.facebook.com" cursorX="85%" cursorY="7%" cursorLabel="1. Se connecter / Mes applications" cursorColor="#38bdf8" />}
                 {metaStep === 2 && <RealScreenshotViewer imageSrc={metaStep2Img} alt="Créer une app Meta" url="https://developers.facebook.com/apps/create" cursorX="48%" cursorY="44%" cursorLabel="2. Sélectionner 'Business' (Entreprise)" cursorColor="#38bdf8" />}
-                {metaStep === 3 && <RealScreenshotViewer imageSrc={metaStep3Img} alt="Menu Outils Meta" url="https://developers.facebook.com/tools/explorer" cursorX="56%" cursorY="14%" cursorLabel="3. Outils › Explorateur Graph API" cursorColor="#38bdf8" />}
+                {metaStep === 3 && <RealScreenshotViewer imageSrc={metaStep3Img} alt="Menu Outils Meta" url="https://developers.facebook.com/tools/explorer" cursorX="71%" cursorY="14%" cursorLabel="3. Outils › Explorateur Graph API" cursorColor="#38bdf8" />}
                 {metaStep === 4 && <RealScreenshotViewer imageSrc={metaStep4Img} alt="Graph API Explorer" url="https://developers.facebook.com/tools/explorer" cursorX="80%" cursorY="38%" cursorLabel="4. Choisir votre Page Facebook" cursorColor="#38bdf8" />}
                 {metaStep === 5 && <RealScreenshotViewer imageSrc={metaStep5Img} alt="Générer le jeton" url="https://developers.facebook.com/tools/explorer" cursorX="80%" cursorY="68%" cursorLabel="5. Clic sur 'Generate Access Token'" cursorColor="#38bdf8" />}
                 {metaStep === 6 && <RealScreenshotViewer imageSrc={metaStep6Img} alt="Page ID Facebook" url="https://www.facebook.com › À propos › Transparence" cursorX="35%" cursorY="66%" cursorLabel="6. Copier l'ID numérique de votre Page" cursorColor="#38bdf8" />}
@@ -1041,9 +1091,8 @@ export default function ApiKeysPage() {
 
                 {/* Navigation */}
                 <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
-                  paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.06)',
-                  flexWrap: 'wrap',
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px',
+                  paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)',
                 }}>
                   <button
                     onClick={() => { setMetaStep((p) => Math.max(1, p - 1)); setIsAutoPlaying(false); }}
@@ -1054,6 +1103,7 @@ export default function ApiKeysPage() {
                       background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)',
                       color: metaStep === 1 ? '#334155' : '#94a3b8',
                       fontSize: '12px', fontWeight: 600, cursor: metaStep === 1 ? 'not-allowed' : 'pointer',
+                      flexShrink: 0,
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -1061,10 +1111,11 @@ export default function ApiKeysPage() {
                   </button>
 
                   <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noreferrer" style={{
-                    display: 'flex', alignItems: 'center', gap: '6px',
+                    display: 'inline-flex', alignItems: 'center', gap: '6px',
                     color: '#38bdf8', fontSize: '12px', fontWeight: 600, textDecoration: 'none',
-                    padding: '9px 14px', borderRadius: '10px',
-                    border: '1px solid rgba(56,189,248,0.2)', background: 'rgba(56,189,248,0.06)',
+                    padding: '8px 16px', borderRadius: '10px',
+                    border: '1px solid rgba(56,189,248,0.25)', background: 'rgba(56,189,248,0.08)',
+                    whiteSpace: 'nowrap', flexShrink: 0,
                     transition: 'all 0.15s ease',
                   }}>
                     Ouvrir Graph Explorer <ExternalLink size={13} />
@@ -1081,6 +1132,7 @@ export default function ApiKeysPage() {
                       color: metaStep === 6 ? '#334155' : '#fff',
                       fontSize: '12px', fontWeight: 700, cursor: metaStep === 6 ? 'not-allowed' : 'pointer',
                       boxShadow: metaStep === 6 ? 'none' : '0 4px 16px rgba(56,189,248,0.3)',
+                      flexShrink: 0,
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -1197,9 +1249,8 @@ export default function ApiKeysPage() {
 
                 {/* Navigation */}
                 <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
-                  paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.06)',
-                  flexWrap: 'wrap',
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px',
+                  paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)',
                 }}>
                   <button
                     onClick={() => { setGeminiStep((p) => Math.max(1, p - 1)); setIsAutoPlaying(false); }}
@@ -1210,6 +1261,7 @@ export default function ApiKeysPage() {
                       background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)',
                       color: geminiStep === 1 ? '#334155' : '#94a3b8',
                       fontSize: '12px', fontWeight: 600, cursor: geminiStep === 1 ? 'not-allowed' : 'pointer',
+                      flexShrink: 0,
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -1217,10 +1269,11 @@ export default function ApiKeysPage() {
                   </button>
 
                   <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{
-                    display: 'flex', alignItems: 'center', gap: '6px',
+                    display: 'inline-flex', alignItems: 'center', gap: '6px',
                     color: '#a5b4fc', fontSize: '12px', fontWeight: 600, textDecoration: 'none',
-                    padding: '9px 14px', borderRadius: '10px',
-                    border: '1px solid rgba(129,140,248,0.2)', background: 'rgba(129,140,248,0.06)',
+                    padding: '8px 16px', borderRadius: '10px',
+                    border: '1px solid rgba(129,140,248,0.25)', background: 'rgba(129,140,248,0.08)',
+                    whiteSpace: 'nowrap', flexShrink: 0,
                     transition: 'all 0.15s ease',
                   }}>
                     Ouvrir AI Studio <ExternalLink size={13} />
@@ -1237,6 +1290,7 @@ export default function ApiKeysPage() {
                       color: geminiStep === 3 ? '#334155' : '#fff',
                       fontSize: '12px', fontWeight: 700, cursor: geminiStep === 3 ? 'not-allowed' : 'pointer',
                       boxShadow: geminiStep === 3 ? 'none' : '0 4px 16px rgba(129,140,248,0.3)',
+                      flexShrink: 0,
                       transition: 'all 0.15s ease',
                     }}
                   >

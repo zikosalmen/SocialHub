@@ -159,6 +159,32 @@ public class ApiKeysRestController {
         String metaPageId = body.containsKey("metaPageId") ? String.valueOf(body.get("metaPageId")).strip() : "";
         String metaPageName = body.containsKey("metaPageName") ? String.valueOf(body.get("metaPageName")).strip() : "";
 
+        // Si le jeton est fourni mais l'ID de Page est vide, auto-découverte via Meta Graph API /me
+        if (metaAccessToken != null && !metaAccessToken.isBlank() && metaPageId.isBlank()) {
+            try {
+                String baseUrl = resolveMetaBaseUrl(metaAccessToken);
+                String version = metaProperties.graphVersion() != null ? metaProperties.graphVersion() : "v27.0";
+                HttpRequest meReq = HttpRequest.newBuilder()
+                        .uri(URI.create(baseUrl + "/" + version + "/me?fields=id,name&access_token=" + metaAccessToken))
+                        .timeout(Duration.ofSeconds(6))
+                        .header("Accept", "application/json")
+                        .GET()
+                        .build();
+                HttpResponse<String> meResp = httpClient.send(meReq, HttpResponse.BodyHandlers.ofString());
+                if (meResp.statusCode() == 200) {
+                    JsonNode meJson = json.readTree(meResp.body());
+                    if (meJson.has("id")) {
+                        metaPageId = meJson.get("id").asText();
+                    }
+                    if (metaPageName.isBlank() && meJson.has("name")) {
+                        metaPageName = meJson.get("name").asText();
+                    }
+                }
+            } catch (Exception ignored) {
+                // Ignore silent fallback
+            }
+        }
+
         // Update tenants table
         jdbc.update("""
                 UPDATE tenants
@@ -279,7 +305,9 @@ public class ApiKeysRestController {
 
     /**
      * POST /api/config/keys/test-meta
-     * Tests Meta Graph API Page Access Token and Page ID.
+     * Tests Meta Graph API Page Access Token and Page ID with specialized diagnostics.
+     * Identifies specifically whether an issue comes from the Token or the Page ID.
+     * Automatically retrieves Page ID and Page Name if not provided.
      */
     @PostMapping(value = "/test-meta", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> testMetaKey(
@@ -302,44 +330,132 @@ public class ApiKeysRestController {
             }
         }
 
-        if (token == null || token.isBlank() || pageId.isBlank()) {
+        if (token == null || token.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of(
                     "success", false,
-                    "message", "Veuillez fournir le Jeton d'accès (Page Access Token) et l'ID de la Page Facebook."));
+                    "errorTarget", "token",
+                    "message", "Veuillez fournir le Jeton d'accès de Page (Page Access Token)."));
         }
 
         try {
-            String baseUrl = metaProperties.graphBaseUrl();
-            String version = metaProperties.graphVersion();
-            String url = baseUrl + "/" + version + "/" + pageId + "?fields=id,name&access_token=" + token;
+            String baseUrl = resolveMetaBaseUrl(token);
+            String version = metaProperties.graphVersion() != null ? metaProperties.graphVersion() : "v27.0";
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
+            // -------------------------------------------------------------
+            // ÉTAPE 1 : Valider le Jeton auprès de Meta (/me)
+            // Permet de déterminer avec certitude si le Jeton est valide ou expiré
+            // -------------------------------------------------------------
+            String meUrl = baseUrl + "/" + version + "/me?fields=id,name&access_token=" + token;
+
+            HttpRequest meRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(meUrl))
                     .timeout(Duration.ofSeconds(6))
                     .header("Accept", "application/json")
                     .GET()
                     .build();
 
-            HttpResponse<String> resp = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> meResp = httpClient.send(meRequest, HttpResponse.BodyHandlers.ofString());
 
-            if (resp.statusCode() == 200) {
-                JsonNode resJson = json.readTree(resp.body());
-                String returnedName = resJson.has("name") ? resJson.get("name").asText() : "Page Facebook " + pageId;
+            if (meResp.statusCode() != 200) {
+                // Le problème vient À 100% du Jeton d'accès !
+                String errorDetail = parseMetaError(meResp.body());
+                return ResponseEntity.ok(Map.of(
+                        "success", false,
+                        "errorTarget", "token",
+                        "message", "❌ Problème de Jeton : Le Jeton d'accès est invalide ou expiré. (" + errorDetail + ")"));
+            }
+
+            // Le Jeton est parfaitement valide !
+            JsonNode meJson = json.readTree(meResp.body());
+            String autoPageId = meJson.has("id") ? meJson.get("id").asText() : "";
+            String autoPageName = meJson.has("name") ? meJson.get("name").asText() : "Page Facebook";
+
+            // Si l'utilisateur n'a pas saisi d'ID de Page (ou a saisi le même ID) :
+            if (pageId.isBlank() || pageId.equals(autoPageId)) {
                 return ResponseEntity.ok(Map.of(
                         "success", true,
-                        "message", "Jeton validé avec succès ! Page : " + returnedName,
+                        "message", "✅ Jeton validé avec succès ! Page Facebook détectée : " + autoPageName + " (ID: " + autoPageId + ")",
+                        "pageId", autoPageId,
+                        "pageName", autoPageName));
+            }
+
+            // Si l'utilisateur a saisi un ID différent de celui renvoyé par le jeton :
+            // On teste cet ID spécifique
+            String pageUrl = baseUrl + "/" + version + "/" + pageId + "?fields=id,name&access_token=" + token;
+            HttpRequest pageRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(pageUrl))
+                    .timeout(Duration.ofSeconds(6))
+                    .header("Accept", "application/json")
+                    .GET()
+                    .build();
+
+            HttpResponse<String> pageResp = httpClient.send(pageRequest, HttpResponse.BodyHandlers.ofString());
+
+            if (pageResp.statusCode() == 200) {
+                JsonNode pageJson = json.readTree(pageResp.body());
+                String returnedName = pageJson.has("name") ? pageJson.get("name").asText() : "Page Facebook " + pageId;
+                return ResponseEntity.ok(Map.of(
+                        "success", true,
+                        "message", "✅ Jeton et ID de Page validés avec succès ! Page : " + returnedName,
                         "pageId", pageId,
                         "pageName", returnedName));
             } else {
+                // Le jeton est bon, mais l'ID de Page spécifié est faux ou inaccessible !
+                String pageErrorDetail = parseMetaError(pageResp.body());
                 return ResponseEntity.ok(Map.of(
                         "success", false,
-                        "message", "Échec de validation Meta (HTTP " + resp.statusCode() + ") : Jeton ou ID de Page non valide."));
+                        "errorTarget", "pageId",
+                        "message", "❌ Problème d'ID de Page : L'ID spécifié (" + pageId + ") est introuvable ou inaccessible avec ce jeton (" + pageErrorDetail + "). Note : votre jeton appartient à la Page \"" + autoPageName + "\" (ID: " + autoPageId + ").",
+                        "suggestedPageId", autoPageId,
+                        "suggestedPageName", autoPageName));
             }
         } catch (Exception ex) {
             return ResponseEntity.ok(Map.of(
                     "success", false,
                     "message", "Erreur réseau lors de la validation Meta : " + ex.getMessage()));
         }
+    }
+
+    /**
+     * Determine whether to route to official Meta Graph API or local mock server.
+     * Real Meta tokens begin with EA... or are long tokens (> 50 chars).
+     */
+    private String resolveMetaBaseUrl(String token) {
+        if (token != null && (token.startsWith("EA") || token.length() > 50) && !token.startsWith("pagepilot-demo")) {
+            return "https://graph.facebook.com";
+        }
+        return metaProperties.graphBaseUrl();
+    }
+
+    /**
+     * Extracts clear, human-readable error messages from Meta Graph API error payload.
+     */
+    private String parseMetaError(String body) {
+        if (body == null || body.isBlank()) return "Réponse vide de Meta";
+        try {
+            JsonNode tree = json.readTree(body);
+            if (tree.has("error")) {
+                JsonNode err = tree.get("error");
+                String msg = err.has("message") ? err.get("message").asText() : "";
+                int code = err.has("code") ? err.get("code").asInt() : -1;
+                int subcode = err.has("error_subcode") ? err.get("error_subcode").asInt() : -1;
+
+                if (code == 190) {
+                    if (subcode == 463) return "Session Facebook expirée (code 190, sous-code 463). Veuillez regénérer le jeton dans Graph Explorer.";
+                    if (subcode == 467) return "Jeton invalide (code 190, sous-code 467).";
+                    return "Jeton invalide ou session expirée (code 190) : " + msg;
+                }
+                if (code == 100) {
+                    return "ID introuvable ou paramètre incorrect (code 100) : " + msg;
+                }
+                if (code == 200 || code == 10) {
+                    return "Permissions insuffisantes (code " + code + ") : " + msg;
+                }
+                return msg.isBlank() ? "Erreur Meta code " + code : msg + " (code " + code + ")";
+            }
+        } catch (Exception ignored) {
+        }
+        return "Erreur Meta : " + (body.length() > 100 ? body.substring(0, 100) + "..." : body);
     }
 
     private String maskKey(String key) {
