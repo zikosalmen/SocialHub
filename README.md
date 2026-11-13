@@ -119,6 +119,7 @@ Les clients peuvent alimenter leur catalogue de produits de 7 façons différent
 | `PUT` | `/api/config/keys` | `application/json` | `application/json` | Sauvegarde chiffrée des clés IA et Meta Graph |
 | `POST` | `/api/config/keys/test-ai` | `application/json` | `application/json` | Test en direct de l'inférence IA (Gemini/OpenAI) |
 | `POST` | `/api/config/keys/test-meta` | `application/json` | `application/json` | Test du jeton Meta avec **diagnostic spécialisé** (identifie si l'erreur vient du Jeton ou de l'ID de Page) + auto-détection de la Page |
+| `GET` | `/api/config/keys/models?provider=gemini[&apiKey=...]` | - | `application/json` | Liste **en direct** des modèles IA disponibles (Gemini ou OpenAI) depuis leur API officielle — fallback gracieux sur une liste par défaut si clé absente ou invalide |
 | `POST` | `/api/inbox/process` | `application/xml` | `application/xml` | Traitement IA d'un message client avec scoring |
 | `POST` | `/api/content/generate-post` | `application/xml` | `application/xml` | Génération de variantes de posts ancrées sur XML |
 | `GET` | `/api/pages` | - | `application/xml` | Liste des pages Facebook connectées |
@@ -132,6 +133,17 @@ Les clients peuvent alimenter leur catalogue de produits de 7 façons différent
 La page `/keys` propose la saisie et le test en temps réel de deux clés indispensables :
 1. **Clé 1 — Intelligence Artificielle :** Google Gemini (quota gratuit, 15 req/min, 1M tokens) ou OpenAI.
 2. **Clé 2 — Meta Graph API Facebook :** Page Access Token (`EAABwz...`). L'ID et le Nom de Page sont **facultatifs** — ils sont détectés automatiquement si vous ne les saisissez pas.
+
+### Chargement dynamique des modèles IA (nouveauté)
+
+La liste déroulante **"Modèle d'inférence"** charge les modèles **en temps réel** depuis l'API officielle du fournisseur choisi :
+
+- **Gemini :** interroge `https://generativelanguage.googleapis.com/v1beta/models?key=KEY&pageSize=50`, filtre les modèles d'inférence (exclut embedding/aqa), et les trie Flash en tête.
+- **OpenAI :** interroge `https://api.openai.com/v1/models`, filtre les modèles `gpt-*` stables.
+- **Auto-refresh :** la liste se recharge automatiquement quand le fournisseur change ou quand l'utilisateur saisit une nouvelle clé (debounce 600ms).
+- **Badge de statut :** `🟢 X modèles en direct` (vert) si l'API répond, `⚪ Liste par défaut` (gris) si clé absente/invalide.
+- **Fallback gracieux :** si la clé n'est pas encore saisie ou est invalide, une liste de modèles recommandés codés en dur est affichée — aucun blocage UX.
+- **Endpoint backend :** `GET /api/config/keys/models?provider=gemini[&apiKey=...]` — peut aussi utiliser la clé chiffrée en base si `apiKey` est absent.
 
 ### Diagnostic d'erreur Meta intelligent (nouveauté)
 
