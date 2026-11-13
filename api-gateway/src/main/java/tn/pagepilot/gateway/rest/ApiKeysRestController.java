@@ -8,6 +8,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -227,6 +229,171 @@ public class ApiKeysRestController {
         }
 
         return ResponseEntity.ok(Map.of("status", "OK", "message", "Configuration enregistrée avec succès"));
+    }
+
+    /**
+     * GET /api/config/keys/models?provider=gemini
+     * Fetches the list of available AI models dynamically from the actual API.
+     * Uses the stored API key (or one provided in query params for first-time setup).
+     */
+    @GetMapping(value = "/models", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> listModels(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(name = "provider", defaultValue = "gemini") String provider,
+            @RequestParam(name = "apiKey", required = false) String apiKeyParam) {
+
+        var tenant = tenants.require(jwt);
+
+        // Resolve API key: use query param if given, else load stored key
+        String apiKey = (apiKeyParam != null && !apiKeyParam.isBlank()
+                && !apiKeyParam.startsWith("***") && !apiKeyParam.contains("..."))
+                ? apiKeyParam.strip()
+                : null;
+
+        if (apiKey == null) {
+            var rows = jdbc.queryForList("SELECT ai_api_key, ai_provider FROM tenants WHERE id = ?", tenant.tenantId());
+            if (!rows.isEmpty() && rows.getFirst().get("ai_api_key") != null) {
+                apiKey = (String) rows.getFirst().get("ai_api_key");
+            }
+        }
+
+        if ("demo".equals(provider)) {
+            return ResponseEntity.ok(Map.of(
+                    "models", java.util.List.of(
+                            Map.of("id", "demo-model", "label", "Simulateur Démo Local", "description", "Sans API — simulateur interne PagePilot")),
+                    "source", "local"));
+        }
+
+        if (apiKey == null || apiKey.isBlank()) {
+            return ResponseEntity.ok(Map.of(
+                    "models", geminiDefaultModels(),
+                    "source", "default",
+                    "note", "Clé API non configurée — liste par défaut affichée"));
+        }
+
+        try {
+            if ("gemini".equals(provider)) {
+                return fetchGeminiModels(apiKey);
+            } else if ("openai".equals(provider)) {
+                return fetchOpenAiModels(apiKey);
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("error", "Fournisseur inconnu : " + provider));
+            }
+        } catch (Exception ex) {
+            // Fallback to default list on network error
+            return ResponseEntity.ok(Map.of(
+                    "models", "gemini".equals(provider) ? geminiDefaultModels() : openaiDefaultModels(),
+                    "source", "default",
+                    "note", "Erreur réseau — liste par défaut : " + ex.getMessage()));
+        }
+    }
+
+    private ResponseEntity<?> fetchGeminiModels(String apiKey) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey + "&pageSize=50"))
+                .timeout(Duration.ofSeconds(8))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+
+        HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+
+        if (resp.statusCode() == 200) {
+            JsonNode root = json.readTree(resp.body());
+            JsonNode modelsNode = root.has("models") ? root.get("models") : json.createArrayNode();
+
+            List<Map<String, String>> models = new ArrayList<>();
+            for (JsonNode m : modelsNode) {
+                String name = m.has("name") ? m.get("name").asText() : "";
+                // name = "models/gemini-1.5-flash" → extract short id
+                String modelId = name.startsWith("models/") ? name.substring("models/".length()) : name;
+
+                // Only include generation models (exclude embedding models, etc.)
+                if (!modelId.contains("embedding") && !modelId.contains("aqa") && !modelId.isBlank()) {
+                    String displayName = m.has("displayName") ? m.get("displayName").asText() : modelId;
+                    String description = m.has("description") ? m.get("description").asText() : "";
+                    // Limit description length for UI
+                    if (description.length() > 100) description = description.substring(0, 97) + "...";
+
+                    models.add(Map.of(
+                            "id", modelId,
+                            "label", displayName.isBlank() ? modelId : displayName,
+                            "description", description));
+                }
+            }
+
+            // Sort: gemini-2.x first, then 1.5, then others
+            models.sort((a, b) -> {
+                String idA = a.get("id");
+                String idB = b.get("id");
+                // Prioritize flash variants (fastest/recommended)
+                boolean aFlash = idA.contains("flash");
+                boolean bFlash = idB.contains("flash");
+                if (aFlash != bFlash) return bFlash ? 1 : -1;
+                return idB.compareTo(idA); // descending by name (newer first)
+            });
+
+            return ResponseEntity.ok(Map.of("models", models, "source", "live", "count", models.size()));
+        } else {
+            // Invalid key but reachable: return fallback + error message
+            JsonNode err = json.readTree(resp.body());
+            String msg = err.path("error").path("message").asText("Clé API invalide");
+            return ResponseEntity.ok(Map.of(
+                    "models", geminiDefaultModels(),
+                    "source", "default",
+                    "note", "Clé invalide (" + resp.statusCode() + ") : " + msg));
+        }
+    }
+
+    private ResponseEntity<?> fetchOpenAiModels(String apiKey) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.openai.com/v1/models"))
+                .timeout(Duration.ofSeconds(8))
+                .header("Accept", "application/json")
+                .header("Authorization", "Bearer " + apiKey)
+                .GET()
+                .build();
+
+        HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+
+        if (resp.statusCode() == 200) {
+            JsonNode root = json.readTree(resp.body());
+            JsonNode dataNode = root.has("data") ? root.get("data") : json.createArrayNode();
+
+            List<Map<String, String>> models = new ArrayList<>();
+            for (JsonNode m : dataNode) {
+                String modelId = m.has("id") ? m.get("id").asText() : "";
+                // Only keep GPT models (exclude fine-tuned, whisper, dall-e, etc.)
+                if (modelId.startsWith("gpt-") && !modelId.contains("instruct") && !modelId.contains("0301") && !modelId.contains("0314")) {
+                    models.add(Map.of("id", modelId, "label", modelId, "description", ""));
+                }
+            }
+
+            // Sort descending (gpt-4o before gpt-3.5)
+            models.sort((a, b) -> b.get("id").compareTo(a.get("id")));
+
+            return ResponseEntity.ok(Map.of("models", models, "source", "live", "count", models.size()));
+        } else {
+            return ResponseEntity.ok(Map.of(
+                    "models", openaiDefaultModels(),
+                    "source", "default",
+                    "note", "Clé OpenAI invalide ou expirée (HTTP " + resp.statusCode() + ")"));
+        }
+    }
+
+    private static List<Map<String, String>> geminiDefaultModels() {
+        return List.of(
+                Map.of("id", "gemini-2.0-flash", "label", "gemini-2.0-flash", "description", "Nouvelle génération, rapide"),
+                Map.of("id", "gemini-1.5-flash", "label", "gemini-1.5-flash", "description", "Ultra rapide & Recommandé — gratuit 15 req/min"),
+                Map.of("id", "gemini-1.5-pro", "label", "gemini-1.5-pro", "description", "Raisonnement avancé")
+        );
+    }
+
+    private static List<Map<String, String>> openaiDefaultModels() {
+        return List.of(
+                Map.of("id", "gpt-4o", "label", "gpt-4o", "description", "Modèle complet"),
+                Map.of("id", "gpt-4o-mini", "label", "gpt-4o-mini", "description", "Économique & Efficace")
+        );
     }
 
     /**

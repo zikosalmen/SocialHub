@@ -270,6 +270,11 @@ export default function ApiKeysPage() {
   const [aiModel, setAiModel] = useState('gemini-1.5-flash');
   const [showAiKey, setShowAiKey] = useState(false);
 
+  // Dynamic model list
+  const [availableModels, setAvailableModels] = useState([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsSource, setModelsSource] = useState('default'); // 'live' | 'default'
+
   const [metaAccessToken, setMetaAccessToken] = useState('');
   const [metaPageId, setMetaPageId] = useState('');
   const [metaPageName, setMetaPageName] = useState('');
@@ -296,6 +301,57 @@ export default function ApiKeysPage() {
   useEffect(() => {
     loadConfig();
   }, []);
+
+  // Charge les modèles disponibles depuis l'API à chaque changement de fournisseur ou de clé saisie
+  useEffect(() => {
+    if (aiProvider === 'demo') {
+      setAvailableModels([{ value: 'demo-model', label: 'Simulateur Démo Local' }]);
+      setModelsSource('local');
+      return;
+    }
+    let cancelled = false;
+    const fetchModels = async () => {
+      setModelsLoading(true);
+      try {
+        // Passe la clé saisie si elle est nouvelle (pas masquée), sinon utilise la clé stockée
+        const keyToSend = aiApiKey && !aiApiKey.startsWith('***') && !aiApiKey.includes('...') ? aiApiKey : undefined;
+        const data = await keysApi.fetchModels(aiProvider, keyToSend);
+        if (cancelled) return;
+        const opts = (data.models || []).map(m => ({
+          value: m.id,
+          label: m.label || m.id,
+          description: m.description || ''
+        }));
+        setAvailableModels(opts.length > 0 ? opts : fallbackModels(aiProvider));
+        setModelsSource(data.source || 'default');
+        // Si le modèle actuel n'est pas dans la nouvelle liste → sélectionner le premier
+        if (opts.length > 0 && !opts.find(o => o.value === aiModel)) {
+          setAiModel(opts[0].value);
+        }
+      } catch {
+        if (!cancelled) {
+          setAvailableModels(fallbackModels(aiProvider));
+          setModelsSource('default');
+        }
+      } finally {
+        if (!cancelled) setModelsLoading(false);
+      }
+    };
+    // Debounce de 600ms pour éviter trop d'appels quand l'utilisateur tape la clé
+    const timer = setTimeout(fetchModels, 600);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [aiProvider, aiApiKey]);  // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fallbackModels = (provider) => provider === 'gemini'
+    ? [
+        { value: 'gemini-2.0-flash', label: 'gemini-2.0-flash', description: 'Nouvelle génération' },
+        { value: 'gemini-1.5-flash', label: 'gemini-1.5-flash', description: 'Ultra rapide & Recommandé' },
+        { value: 'gemini-1.5-pro', label: 'gemini-1.5-pro', description: 'Raisonnement avancé' },
+      ]
+    : [
+        { value: 'gpt-4o', label: 'gpt-4o', description: 'Modèle complet' },
+        { value: 'gpt-4o-mini', label: 'gpt-4o-mini', description: 'Économique & Efficace' },
+      ];
 
   // Défilement automatique du tutoriel (slideshow pédagogique)
   useEffect(() => {
@@ -557,8 +613,10 @@ export default function ApiKeysPage() {
                 value={aiProvider}
                 onChange={(val) => {
                   setAiProvider(val);
+                  // Reset model to first of fallback list when switching provider
                   if (val === 'gemini') setAiModel('gemini-1.5-flash');
                   if (val === 'openai') setAiModel('gpt-4o-mini');
+                  if (val === 'demo') setAiModel('demo-model');
                 }}
                 options={[
                   { value: 'gemini', label: 'Google Gemini (Recommandé & Gratuit)' },
@@ -569,26 +627,56 @@ export default function ApiKeysPage() {
               />
             </div>
 
-            {/* Model Selector */}
+            {/* Model Selector — liste dynamique chargée depuis l'API */}
             {aiProvider !== 'demo' && (
               <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#cbd5e1', marginBottom: '6px' }}>
-                  Modèle d'inférence
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#cbd5e1' }}>
+                    Modèle d'inférence
+                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    {modelsLoading && (
+                      <span style={{ fontSize: '10px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{
+                          width: '8px', height: '8px', borderRadius: '50%',
+                          border: '1.5px solid #38bdf8', borderTopColor: 'transparent',
+                          display: 'inline-block', animation: 'spin 0.8s linear infinite'
+                        }} />
+                        Chargement…
+                      </span>
+                    )}
+                    {!modelsLoading && modelsSource === 'live' && (
+                      <span style={{
+                        fontSize: '10px', color: '#34d399',
+                        background: 'rgba(52,211,153,0.08)', border: '1px solid rgba(52,211,153,0.25)',
+                        borderRadius: '8px', padding: '2px 7px', display: 'flex', alignItems: 'center', gap: '4px'
+                      }}>
+                        <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#34d399', display: 'inline-block' }} />
+                        {availableModels.length} modèles en direct
+                      </span>
+                    )}
+                    {!modelsLoading && modelsSource === 'default' && (
+                      <span style={{ fontSize: '10px', color: '#64748b' }}>
+                        Liste par défaut
+                      </span>
+                    )}
+                  </div>
+                </div>
                 <ModernSelect
                   value={aiModel}
                   onChange={setAiModel}
                   options={
-                    aiProvider === 'gemini'
-                      ? [
-                          { value: 'gemini-1.5-flash', label: 'gemini-1.5-flash (Ultra rapide & Recommandé)' },
-                          { value: 'gemini-2.0-flash', label: 'gemini-2.0-flash (Nouvelle génération)' },
-                          { value: 'gemini-1.5-pro', label: 'gemini-1.5-pro (Raisonnement avancé)' },
-                        ]
-                      : [
-                          { value: 'gpt-4o-mini', label: 'gpt-4o-mini (Économique & Efficace)' },
-                          { value: 'gpt-4o', label: 'gpt-4o (Modèle complet)' },
-                        ]
+                    availableModels.length > 0
+                      ? availableModels.map(m => ({
+                          value: m.value,
+                          label: m.description
+                            ? `${m.value} — ${m.description.substring(0, 55)}${m.description.length > 55 ? '…' : ''}`
+                            : m.value
+                        }))
+                      : fallbackModels(aiProvider).map(m => ({
+                          value: m.value,
+                          label: m.description ? `${m.value} — ${m.description}` : m.value
+                        }))
                   }
                   width="100%"
                 />
