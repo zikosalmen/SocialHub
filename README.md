@@ -118,7 +118,7 @@ Les clients peuvent alimenter leur catalogue de produits de 7 façons différent
 | `GET` | `/api/config/keys` | - | `application/json` ou `XML` | Consultation des clés API enregistrées (masquées) |
 | `PUT` | `/api/config/keys` | `application/json` | `application/json` | Sauvegarde chiffrée des clés IA et Meta Graph |
 | `POST` | `/api/config/keys/test-ai` | `application/json` | `application/json` | Test en direct de l'inférence IA (Gemini/OpenAI) |
-| `POST` | `/api/config/keys/test-meta` | `application/json` | `application/json` | Test du jeton d'accès Page Meta Graph API |
+| `POST` | `/api/config/keys/test-meta` | `application/json` | `application/json` | Test du jeton Meta avec **diagnostic spécialisé** (identifie si l'erreur vient du Jeton ou de l'ID de Page) + auto-détection de la Page |
 | `POST` | `/api/inbox/process` | `application/xml` | `application/xml` | Traitement IA d'un message client avec scoring |
 | `POST` | `/api/content/generate-post` | `application/xml` | `application/xml` | Génération de variantes de posts ancrées sur XML |
 | `GET` | `/api/pages` | - | `application/xml` | Liste des pages Facebook connectées |
@@ -131,11 +131,20 @@ Les clients peuvent alimenter leur catalogue de produits de 7 façons différent
 
 La page `/keys` propose la saisie et le test en temps réel de deux clés indispensables :
 1. **Clé 1 — Intelligence Artificielle :** Google Gemini (quota gratuit, 15 req/min, 1M tokens) ou OpenAI.
-2. **Clé 2 — Meta Graph API Facebook :** Page Access Token (`EAABwz...`) et ID numérique de page Facebook.
+2. **Clé 2 — Meta Graph API Facebook :** Page Access Token (`EAABwz...`). L'ID et le Nom de Page sont **facultatifs** — ils sont détectés automatiquement si vous ne les saisissez pas.
+
+### Diagnostic d'erreur Meta intelligent (nouveauté)
+
+Lors du test du jeton Meta, le système identifie **précisément** l'origine du problème :
+- **Jeton invalide ou expiré :** `❌ Problème de Jeton : ... (code 190)` → Regenerez votre jeton dans Graph Explorer.
+- **ID de Page introuvable :** `❌ Problème d'ID de Page : L'ID (xxxxx) est introuvable. Note : votre jeton appartient à la Page "Nom" (ID: yyy)` → Un bouton permet de corriger l'ID en un clic.
+- **Succès + auto-détection :** `✅ Page Facebook détectée : Nom de la Page (ID: xxxxx)` → La Page ID et le Nom sont auto-remplis.
+
+**Routage intelligent des requêtes :** Si le jeton commence par `EA...` ou dépasse 50 caractères, les appels sont acheminés vers `https://graph.facebook.com` (Meta réel). Sinon, le simulateur local (`http://127.0.0.1:8090`) est utilisé pour les tests.
 
 Pour assister l'utilisateur, des **guides interactifs pas-à-pas** sont intégrés directement dans l'interface, incluant :
 * Des **véritables captures d'écran** du portail *Meta for Developers* et *Google AI Studio*.
-* Un **curseur de souris animé interactif** pointant avec précision sur les boutons à cliquer.
+* Un **curseur de souris animé interactif** pointant avec précision sur les boutons à cliquer, avec positionnement intelligent de l'étiquette (jamais coupée par les bords).
 * Un **stepper pédagogique** avec barre de progression et copie en un clic des permissions Facebook requises (`pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_messaging`).
 
 ---
@@ -168,7 +177,7 @@ npm run dev -- --host
 
 ## 7. Exécution des Suites de Tests E2E
 
-Le projet inclut trois suites de tests automatisés de bout en bout couvrant 100% des exigences :
+Le projet inclut **quatre suites** de tests automatisés de bout en bout couvrant 100% des exigences :
 
 ```powershell
 # 1. Test des services métier REST XML (Profil, Catalogue XSD, Contenu IA, Inbox, Pages)
@@ -177,6 +186,9 @@ node test-e2e-rest.js
 # 2. Test de la configuration des clés API (Masquage, Chiffrement, Test IA, Connexion Page)
 node test-e2e-keys.js
 
-# 3. Test des connecteurs de catalogue (Import CSV/Excel, Validation MongoDB & Supabase, XML courant)
+# 3. Test des connecteurs de catalogue (Import CSV/Excel, SQL dump, MongoDB export, Validation cloud)
 node test-e2e-catalogue.js
+
+# 4. Test du diagnostic spécialisé Meta (Token invalide → erreur ciblée, ID Page invalide → suggestion, auto-détection Page)
+node test-e2e-meta-specialized.js
 ```
