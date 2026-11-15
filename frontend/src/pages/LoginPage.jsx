@@ -17,8 +17,8 @@ export default function LoginPage() {
     try {
       await login(form);
       navigate('/dashboard');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Identifiants incorrects ou serveur indisponible');
+    } catch {
+      setError('Connexion impossible. Vérifiez vos informations et réessayez.');
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div style={{
+    <div className="login-page" style={{
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -46,7 +46,7 @@ export default function LoginPage() {
       background: 'radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.15) 0%, transparent 60%), #070a12',
       padding: '20px',
     }}>
-      <div style={{
+      <div className="login-card" style={{
         width: '100%',
         maxWidth: '420px',
         padding: '36px',
@@ -71,9 +71,9 @@ export default function LoginPage() {
           }}>
             <Zap size={24} color="#070a12" strokeWidth={3} />
           </div>
-          <h1 style={{ color: '#f8fafc', fontSize: '22px', fontWeight: 800, margin: 0 }}>PagePilot SOA</h1>
+          <h1 style={{ color: '#f8fafc', fontSize: '22px', fontWeight: 800, margin: 0 }}>PagePilot</h1>
           <p style={{ color: '#94a3b8', fontSize: '12px', marginTop: '6px' }}>
-            Architecture REST · Échange XML · Validation XSD
+            Votre activité, simplement.
           </p>
         </div>
 
@@ -98,7 +98,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div>
             <label style={{ color: '#cbd5e1', fontSize: '12px', fontWeight: 600, marginBottom: '6px', display: 'block' }}>
-              Adresse Email
+              Adresse e-mail
             </label>
             <div style={{ position: 'relative' }}>
               <Mail size={16} color="#64748b" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }} />
@@ -131,6 +131,7 @@ export default function LoginPage() {
           </div>
 
           <button
+            className="login-submit"
             type="submit"
             disabled={loading}
             style={{
@@ -158,6 +159,7 @@ export default function LoginPage() {
 
         <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <button
+            className="login-demo"
             type="button"
             onClick={async () => {
               setLoading(true);
@@ -201,8 +203,8 @@ export default function LoginPage() {
                 // 5. Login
                 await login({ email: demoEmail, password: demoPwd });
                 navigate('/dashboard');
-              } catch (err) {
-                setError('Erreur lors de la création du compte démo automatique : ' + err.message);
+              } catch {
+                setError('La création de votre accès d’essai a échoué. Réessayez dans un instant.');
               } finally {
                 setLoading(false);
               }
@@ -222,10 +224,10 @@ export default function LoginPage() {
               gap: '6px'
             }}
           >
-            <Zap size={14} /> Accès Démo Instantané (1-Clic)
+            <Zap size={14} /> Essayer PagePilot
           </button>
           <span style={{ fontSize: '11px', color: '#64748b' }}>
-            Crée et valide un compte de test en direct sur l'API REST
+            Créez un accès temporaire et découvrez l’espace.
           </span>
         </div>
       </div>

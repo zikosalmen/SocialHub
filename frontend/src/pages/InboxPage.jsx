@@ -1,19 +1,26 @@
 import { useState } from 'react';
 import { processMessage } from '../api/inboxApi';
-import { MessageSquare, Send, User, Bot, AlertTriangle, Code2, ShieldCheck, Sparkles } from 'lucide-react';
+import { Send, User, Bot, AlertTriangle, Sparkles } from 'lucide-react';
 import ModernSelect from '../components/ModernSelect';
 
 const LANGUAGE_OPTIONS = [
-  { value: 'fr', label: '🇫🇷 FR' },
-  { value: 'en', label: '🇬🇧 EN' },
-  { value: 'ar', label: '🇹🇳 AR' },
+  { value: 'fr', label: '🇫🇷 Français' },
+  { value: 'en', label: '🇬🇧 English' },
+  { value: 'ar', label: '🇹🇳 العربية' },
 ];
 
-function MessageBubble({ role, text, action, confidence, rawXml }) {
+const ACTION_LABELS = {
+  HUMAN_HANDOFF: 'À prendre en charge',
+  SAFETY_REVIEW: 'À vérifier',
+  DRAFT: 'Suggestion de réponse',
+  INIT: 'Assistant prêt',
+  ERROR: 'Un problème est survenu',
+};
+
+function MessageBubble({ role, text, action, confidence }) {
   const isBot = role === 'bot';
   const isHandoff = action === 'HUMAN_HANDOFF' || action === 'SAFETY_REVIEW';
   const color = isHandoff ? '#fbbf24' : '#38bdf8';
-  const [showXml, setShowXml] = useState(false);
 
   return (
     <div style={{ display: 'flex', gap: '12px', justifyContent: isBot ? 'flex-start' : 'flex-end', marginBottom: '16px' }}>
@@ -66,43 +73,13 @@ function MessageBubble({ role, text, action, confidence, rawXml }) {
                 padding: '2px 6px',
                 borderRadius: '4px',
               }}>
-                {action || 'RÉPONSE'}
+                {ACTION_LABELS[action] || 'Suggestion de réponse'}
               </span>
               {confidence !== undefined && (
-                <span>Confiance : <strong>{(confidence * 100).toFixed(0)}%</strong></span>
+                <span>Pertinence : <strong>{(confidence * 100).toFixed(0)}%</strong></span>
               )}
             </div>
-            {rawXml && (
-              <button
-                onClick={() => setShowXml(!showXml)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#38bdf8',
-                  fontSize: '10px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                <Code2 size={12} /> {showXml ? 'Masquer XML' : 'Voir XML'}
-              </button>
-            )}
           </div>
-        )}
-
-        {showXml && rawXml && (
-          <pre style={{
-            marginTop: '8px',
-            background: '#030712',
-            padding: '8px',
-            borderRadius: '6px',
-            fontSize: '10px',
-            color: '#38bdf8',
-            overflowX: 'auto',
-            fontFamily: 'monospace',
-          }}>{rawXml}</pre>
         )}
       </div>
 
@@ -129,7 +106,7 @@ export default function InboxPage() {
   const [messages, setMessages] = useState([
     {
       role: 'bot',
-      text: 'Bonjour ! Je suis le moteur PagePilot IA relié au service REST XML. Posez une question sur les produits de votre catalogue pour tester le RAG déterministe.',
+      text: 'Bonjour ! Posez-moi une question sur vos produits et je vous aiderai à préparer une réponse.',
       action: 'INIT',
       confidence: 1.0,
     }
@@ -164,12 +141,11 @@ export default function InboxPage() {
         text: reply,
         action,
         confidence,
-        rawXml: xml,
       }]);
-    } catch (err) {
+    } catch {
       setMessages(prev => [...prev, {
         role: 'bot',
-        text: 'Erreur lors de la communication avec le endpoint REST /api/inbox/process.',
+        text: 'Je n’ai pas pu préparer de réponse. Réessayez dans un instant.',
         action: 'ERROR',
         confidence: 0,
       }]);
@@ -181,9 +157,9 @@ export default function InboxPage() {
   return (
     <div>
       <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Messagerie Client & IA Groundée</h1>
+        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Messages des clients</h1>
         <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
-          Endpoint REST <code style={{ color: '#38bdf8' }}>POST /api/inbox/process</code> (Content-Type: <code style={{ color: '#34d399' }}>application/xml</code>) · RAG XPath 1.0
+          Retrouvez les échanges et préparez des réponses à partir de vos produits.
         </p>
       </div>
 
@@ -202,7 +178,7 @@ export default function InboxPage() {
           {loading && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontSize: '12px' }}>
               <Sparkles size={14} className="animate-spin" />
-              Évaluation du message et recherche XPath dans le catalogue XML...
+              Je prépare une réponse à partir de vos produits…
             </div>
           )}
         </div>
@@ -223,6 +199,7 @@ export default function InboxPage() {
             options={LANGUAGE_OPTIONS}
             compact={true}
             width="110px"
+            ariaLabel="Langue de réponse"
           />
 
           <input
@@ -260,7 +237,7 @@ export default function InboxPage() {
               boxShadow: input.trim() ? '0 4px 16px rgba(56, 189, 248, 0.3)' : 'none',
             }}
           >
-            <Send size={14} /> Envoyer XML
+            <Send size={14} /> Envoyer
           </button>
         </div>
       </div>

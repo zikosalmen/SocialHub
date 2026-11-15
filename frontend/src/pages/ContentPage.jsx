@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import { generatePost } from '../api/contentApi';
-import { Sparkles, Copy, CheckCheck, Code2, AlertCircle, FileText } from 'lucide-react';
+import { Sparkles, Copy, CheckCheck, AlertCircle } from 'lucide-react';
 import ModernSelect from '../components/ModernSelect';
 
 const LANGUAGE_OPTIONS = [
   { value: 'fr', label: '🇫🇷 Français' },
   { value: 'en', label: '🇬🇧 English' },
-  { value: 'ar', label: '🇹🇳 العربية (RTL)' },
+  { value: 'ar', label: '🇹🇳 العربية' },
 ];
 
 const VARIANT_OPTIONS = [
-  { value: 1, label: '1 variante' },
-  { value: 2, label: '2 variantes' },
-  { value: 3, label: '3 variantes' },
-  { value: 4, label: '4 variantes' },
-  { value: 5, label: '5 variantes' },
+  { value: 1, label: '1 version' },
+  { value: 2, label: '2 versions' },
+  { value: 3, label: '3 versions' },
+  { value: 4, label: '4 versions' },
+  { value: 5, label: '5 versions' },
 ];
 
 export default function ContentPage() {
@@ -22,8 +22,6 @@ export default function ContentPage() {
   const [language, setLanguage] = useState('fr');
   const [variants, setVariants] = useState(3);
   const [results, setResults] = useState([]);
-  const [rawXml, setRawXml] = useState('');
-  const [showXml, setShowXml] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(null);
@@ -33,12 +31,9 @@ export default function ContentPage() {
     setLoading(true);
     setError('');
     setResults([]);
-    setRawXml('');
 
     try {
       const xml = await generatePost({ objective, language, variants });
-      setRawXml(xml);
-
       const parser = new DOMParser();
       const doc = parser.parseFromString(xml, 'application/xml');
       const variantNodes = doc.querySelectorAll('variant');
@@ -48,12 +43,12 @@ export default function ContentPage() {
       }));
 
       if (parsed.length === 0) {
-        setError('Aucune variante générée. Assurez-vous d\'avoir importé un catalogue XML valide au préalable.');
+        setError('Aucune publication n’a pu être créée. Vérifiez que votre catalogue contient des produits.');
       } else {
         setResults(parsed);
       }
-    } catch (err) {
-      setError(err.response?.data?.message || err.response?.data || 'Erreur lors de la génération. Le service REST ou le catalogue est indisponible.');
+    } catch {
+      setError('Impossible de préparer vos publications pour le moment. Réessayez dans un instant.');
     } finally {
       setLoading(false);
     }
@@ -77,9 +72,9 @@ export default function ContentPage() {
   return (
     <div>
       <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Générateur de Publications Facebook IA</h1>
+        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Créer une publication</h1>
         <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
-          Endpoint REST <code style={{ color: '#38bdf8' }}>POST /api/content/generate-post</code> · Contrat XML ancré sur le catalogue
+          Préparez un message pour votre page Facebook en quelques secondes.
         </p>
       </div>
 
@@ -88,7 +83,7 @@ export default function ContentPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
             <label style={{ color: '#cbd5e1', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
-              Objectif Marketing de la Publication
+              Que souhaitez-vous partager ?
             </label>
             <textarea
               value={objective}
@@ -122,18 +117,20 @@ export default function ContentPage() {
                 onChange={setLanguage}
                 options={LANGUAGE_OPTIONS}
                 width="180px"
+                ariaLabel="Langue de la publication"
               />
             </div>
 
             <div>
               <label style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
-                Nombre de Variantes
+                Nombre de versions
               </label>
               <ModernSelect
                 value={variants}
                 onChange={setVariants}
                 options={VARIANT_OPTIONS}
                 width="160px"
+                ariaLabel="Nombre de versions"
               />
             </div>
 
@@ -156,7 +153,7 @@ export default function ContentPage() {
               }}
             >
               <Sparkles size={16} />
-              {loading ? 'Génération XML en cours...' : 'Générer Variantes'}
+              {loading ? 'Préparation en cours…' : 'Créer mes versions'}
             </button>
           </div>
         </div>
@@ -177,40 +174,6 @@ export default function ContentPage() {
         }}>
           <AlertCircle size={16} />
           {error}
-        </div>
-      )}
-
-      {/* Raw XML inspect button if available */}
-      {rawXml && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
-          <button
-            onClick={() => setShowXml(!showXml)}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#38bdf8',
-              fontSize: '12px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <Code2 size={14} />
-            {showXml ? 'Masquer le flux XML brut' : 'Inspecter la réponse REST XML brute'}
-          </button>
-        </div>
-      )}
-
-      {showXml && rawXml && (
-        <div style={{ ...cardStyle, background: '#030712' }}>
-          <pre style={{
-            fontSize: '11px',
-            color: '#34d399',
-            lineHeight: 1.5,
-            overflowX: 'auto',
-            fontFamily: 'monospace',
-          }}>{rawXml}</pre>
         </div>
       )}
 
@@ -236,9 +199,8 @@ export default function ContentPage() {
                   color: '#a5b4fc',
                   textTransform: 'uppercase',
                 }}>
-                  Variante {i + 1}
+                  Version {i + 1}
                 </span>
-                <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>{v.id}</span>
               </div>
 
               <button

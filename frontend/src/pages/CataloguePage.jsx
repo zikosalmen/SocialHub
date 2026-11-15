@@ -8,7 +8,7 @@ import {
   CheckCircle2, AlertCircle, ChevronRight, RefreshCw,
   Layers, History, Search, Tag, DollarSign, Info,
   Server, Zap, ArrowRight, Eye, XCircle, Loader2,
-  FileText, Link2, Table, BarChart3, Clock, TrendingUp,
+  Link2, Table, BarChart3, Clock, TrendingUp,
 } from 'lucide-react';
 
 // ─────────────────────────── helpers ────────────────────────────────────────
@@ -82,17 +82,17 @@ function FieldRow({ label, value, onChange, placeholder, type = 'text', hint }) 
 
 // ─────────────────────────── SOURCE TABS ────────────────────────────────────
 const SOURCES = [
-  { id: 'file',      label: 'Fichier (Excel, CSV, SQL, Mongo)', icon: FileSpreadsheet, color: '#34d399', desc: '.xlsx · .csv · .sql · .json' },
-  { id: 'mongodb',   label: 'MongoDB Atlas',                    icon: Database,        color: '#10b981', desc: 'Atlas Data API' },
-  { id: 'supabase',  label: 'Supabase',                         icon: Zap,             color: '#818cf8', desc: 'PostgREST API' },
-  { id: 'database',  label: 'SQL Serveur (Postgres/MySQL)',      icon: Server,          color: '#38bdf8', desc: 'JDBC direct' },
-  { id: 'rest',      label: 'API REST externe',                 icon: Globe,           color: '#f59e0b', desc: 'JSON endpoint' },
+  { id: 'file',      label: 'Fichier',                          icon: FileSpreadsheet, color: '#34d399', desc: 'Importer un catalogue' },
+  { id: 'mongodb',   label: 'MongoDB',                          icon: Database,        color: '#10b981', desc: 'Relier un espace' },
+  { id: 'supabase',  label: 'Supabase',                         icon: Zap,             color: '#818cf8', desc: 'Relier un espace' },
+  { id: 'database',  label: 'Base de données',                  icon: Server,          color: '#38bdf8', desc: 'Connexion avancée' },
+  { id: 'rest',      label: 'Autre service',                    icon: Globe,           color: '#f59e0b', desc: 'Relier un service' },
 ];
 
 const FIELD_LABELS = {
-  id: 'Identifiant produit *', name: 'Nom du produit *', category: 'Catégorie *',
+  id: 'Référence produit *', name: 'Nom du produit *', category: 'Catégorie *',
   price: 'Prix *', currency: 'Devise *', stock: 'Stock *',
-  discountedPrice: 'Prix soldé', description: 'Description', url: 'URL produit',
+  discountedPrice: 'Prix soldé', description: 'Description', url: 'Lien du produit',
 };
 const REQUIRED_FIELDS = ['id', 'name', 'category', 'price', 'currency', 'stock'];
 
@@ -167,12 +167,12 @@ export default function CataloguePage() {
       setStatus({
         type: ok ? 'success' : 'error',
         message: ok
-          ? `✅ Catalogue importé avec succès — ${res.result.importedRows} produits chargés (${res.result.added} ajoutés, ${res.result.updated} mis à jour).`
-          : `❌ Échec : ${res?.message || 'Erreur inconnue'} (code : ${res?.errorCode || '?'})`,
+          ? `${res.result.importedRows} produits importés : ${res.result.added} ajoutés et ${res.result.updated} mis à jour.`
+          : 'Nous n’avons pas pu importer les produits. Vérifiez les informations et réessayez.',
       });
       if (ok) await loadCatalogue();
-    } catch (err) {
-      setStatus({ type: 'error', message: err?.response?.data?.message || err.message || 'Erreur réseau' });
+    } catch {
+      setStatus({ type: 'error', message: 'La connexion a échoué. Vérifiez les informations et réessayez.' });
     }
     setLoading(false);
   };
@@ -183,8 +183,8 @@ export default function CataloguePage() {
     try {
       const data = await previewFile(file);
       setPreview(data);
-    } catch (err) {
-      setStatus({ type: 'error', message: 'Prévisualisation impossible : ' + (err.message || 'erreur') });
+    } catch {
+      setStatus({ type: 'error', message: 'Aperçu indisponible. Vérifiez votre fichier et réessayez.' });
     }
     setLoading(false);
   };
@@ -193,7 +193,7 @@ export default function CataloguePage() {
   const handleImport = () => {
     switch (activeSource) {
       case 'file':
-        if (!file) { setStatus({ type: 'error', message: 'Choisissez un fichier .xlsx ou .csv' }); return; }
+        if (!file) { setStatus({ type: 'error', message: 'Choisissez un fichier de produits avant de continuer.' }); return; }
         return handleImportResponse(importFile(file));
       case 'mongodb':
         return handleImportResponse(importMongodb({
@@ -222,31 +222,32 @@ export default function CataloguePage() {
   const cleanMapping = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v.trim() !== ''));
 
   const FieldMapper = ({ mapping, setMapping }) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>
-        Correspondance des colonnes → champs PagePilot
+    <details className="field-mapper">
+      <summary>Ajuster les champs (facultatif)</summary>
+      <div className="field-mapper-content">
+        <p>Indiquez les intitulés utilisés dans votre fichier pour chaque information.</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px' }}>
+          {Object.entries(FIELD_LABELS).map(([field, label]) => (
+            <div key={field} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label style={{ fontSize: '11px', color: REQUIRED_FIELDS.includes(field) ? '#38bdf8' : '#64748b', fontWeight: 600 }}>
+                {label}
+              </label>
+              <input
+                type="text"
+                value={mapping[field] || ''}
+                onChange={e => setMapping(prev => ({ ...prev, [field]: e.target.value }))}
+                placeholder={label.replace(' *', '')}
+                style={{
+                  padding: '7px 10px', borderRadius: '7px', fontSize: '12px',
+                  background: '#080e1c', border: `1px solid ${REQUIRED_FIELDS.includes(field) ? 'rgba(56,189,248,0.2)' : 'rgba(255,255,255,0.08)'}`,
+                  color: '#e2e8f0', outline: 'none', fontFamily: 'inherit',
+                }}
+              />
+            </div>
+          ))}
+        </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px' }}>
-        {Object.entries(FIELD_LABELS).map(([field, label]) => (
-          <div key={field} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <span style={{ fontSize: '11px', color: REQUIRED_FIELDS.includes(field) ? '#38bdf8' : '#64748b', fontWeight: 600 }}>
-              {label}
-            </span>
-            <input
-              type="text"
-              value={mapping[field] || ''}
-              onChange={e => setMapping(prev => ({ ...prev, [field]: e.target.value }))}
-              placeholder={field}
-              style={{
-                padding: '7px 10px', borderRadius: '7px', fontSize: '12px',
-                background: '#080e1c', border: `1px solid ${REQUIRED_FIELDS.includes(field) ? 'rgba(56,189,248,0.2)' : 'rgba(255,255,255,0.08)'}`,
-                color: '#e2e8f0', outline: 'none', fontFamily: 'JetBrains Mono, monospace',
-              }}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
+    </details>
   );
 
   // ── Filtered products ────────────────────────────────────────────────────
@@ -279,10 +280,10 @@ export default function CataloguePage() {
           </div>
           <div>
             <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#f1f5f9', margin: 0 }}>
-              Catalogue de Produits
+              Vos produits
             </h1>
             <p style={{ color: '#64748b', fontSize: '12px', margin: '3px 0 0' }}>
-              Importez depuis une BDD, un fichier Excel/CSV ou une API REST
+              Ajoutez vos produits depuis un fichier ou un espace déjà utilisé.
             </p>
           </div>
         </div>
@@ -323,10 +324,10 @@ export default function CataloguePage() {
       <div style={card}>
         <div style={{ marginBottom: '20px' }}>
           <h2 style={{ fontSize: '15px', fontWeight: 700, color: '#f1f5f9', margin: '0 0 4px' }}>
-            Source de données
+            Ajouter des produits
           </h2>
           <p style={{ color: '#64748b', fontSize: '12px', margin: 0 }}>
-            Choisissez comment importer vos produits dans PagePilot
+            Choisissez d’où viennent les informations de votre catalogue.
           </p>
         </div>
 
@@ -391,33 +392,30 @@ export default function CataloguePage() {
                   </div>
                   <div style={{ color: '#94a3b8', fontSize: '12px', marginTop: '4px' }}>
                     {(file.size / 1024).toFixed(1)} Ko —{' '}
-                    {file.name.toLowerCase().endsWith('.sql') ? 'Fichier Dump SQL (requêtes INSERT INTO)' :
-                     (file.name.toLowerCase().endsWith('.json') || file.name.toLowerCase().endsWith('.jsonl')) ? 'Export MongoDB (BSON / JSON array / JSON Lines)' :
-                     'Classeur Excel / Fichier CSV'}
-                    {' '}— Cliquer pour changer
+                    Fichier prêt à être importé — Cliquez pour le remplacer
                   </div>
                 </div>
               ) : (
                 <div>
                   <FileSpreadsheet size={38} color="#334155" style={{ display: 'block', margin: '0 auto 12px' }} />
-                  <div style={{ color: '#94a3b8', fontWeight: 600, fontSize: '14px' }}>Glissez votre fichier de données ici</div>
+                  <div style={{ color: '#94a3b8', fontWeight: 600, fontSize: '14px' }}>Déposez votre fichier ici</div>
                   <div style={{ color: '#475569', fontSize: '12px', marginTop: '6px', marginBottom: '14px' }}>
-                    Cliquez ou déposez votre fichier de base de données ou catalogue
+                    Choisissez un fichier contenant vos produits.
                   </div>
 
                   {/* Badges des formats supportés */}
                   <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(52,211,153,0.1)', color: '#34d399', border: '1px solid rgba(52,211,153,0.25)', fontWeight: 600 }}>
-                      📊 Excel (.xlsx, .xls)
+                      📊 Tableur
                     </span>
                     <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(56,189,248,0.1)', color: '#38bdf8', border: '1px solid rgba(56,189,248,0.25)', fontWeight: 600 }}>
-                      📄 CSV (.csv)
+                      📄 Liste de produits
                     </span>
                     <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(129,140,248,0.1)', color: '#a5b4fc', border: '1px solid rgba(129,140,248,0.25)', fontWeight: 600 }}>
-                      🗄️ Dump SQL (.sql)
+                      🗄️ Export de catalogue
                     </span>
                     <span style={{ fontSize: '11px', padding: '4px 10px', borderRadius: '16px', background: 'rgba(16,185,129,0.1)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.25)', fontWeight: 600 }}>
-                      🍃 Export MongoDB (.json, .jsonl)
+                      🍃 Export de données
                     </span>
                   </div>
                 </div>
@@ -431,14 +429,9 @@ export default function CataloguePage() {
             }}>
               <Info size={16} color="#34d399" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>Formats pris en charge & traitement automatique :</strong>
-                <ul style={{ margin: '6px 0 0 16px', padding: 0 }}>
-                  <li><strong style={{ color: '#cbd5e1' }}>Excel & CSV :</strong> Première ligne d'en-têtes, extraction des colonnes de prix, devises et stocks.</li>
-                  <li><strong style={{ color: '#cbd5e1' }}>Dump SQL (.sql) :</strong> Analyse sécurisée des requêtes <code style={{ color: '#38bdf8' }}>INSERT INTO table (...) VALUES (...)</code> sans exécution de code arbitraire.</li>
-                  <li><strong style={{ color: '#cbd5e1' }}>Export MongoDB (.json, .jsonl) :</strong> Support des exports <code style={{ color: '#34d399' }}>mongoexport</code> (tableaux JSON ou lignes JSONL) avec déballage automatique des types BSON (<code style={{ color: '#a5b4fc' }}>$oid</code>, <code style={{ color: '#a5b4fc' }}>$numberDecimal</code>, <code style={{ color: '#a5b4fc' }}>$numberInt</code>).</li>
-                </ul>
-                <div style={{ marginTop: '6px' }}>
-                  Colonnes requises : {REQUIRED_FIELDS.map(f => <code key={f} style={{ color: '#38bdf8', fontFamily: 'JetBrains Mono, monospace', fontSize: '11px', margin: '0 3px' }}>{f}</code>)} (max 10 000 produits).
+                <strong style={{ color: '#94a3b8' }}>Avant de continuer</strong>
+                <div style={{ marginTop: '5px' }}>
+                  Votre fichier doit contenir la référence, le nom, la catégorie, le prix, la devise et le stock de chaque produit. Vous pourrez vérifier les informations avant de les ajouter.
                 </div>
               </div>
             </div>
@@ -458,16 +451,23 @@ export default function CataloguePage() {
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                     <thead>
                       <tr>
-                        {['id', 'name', 'category', 'price', 'currency', 'stock'].map(h => (
-                          <th key={h} style={{ padding: '8px 12px', textAlign: 'left', color: '#64748b', fontWeight: 700, background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.08)', whiteSpace: 'nowrap' }}>{h}</th>
+                        {[
+                          ['id', 'Référence'],
+                          ['name', 'Nom'],
+                          ['category', 'Catégorie'],
+                          ['price', 'Prix'],
+                          ['currency', 'Devise'],
+                          ['stock', 'Stock'],
+                        ].map(([field, label]) => (
+                          <th key={field} style={{ padding: '8px 12px', textAlign: 'left', color: '#64748b', fontWeight: 700, background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.08)', whiteSpace: 'nowrap' }}>{label}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {preview.sample?.slice(0, 8).map((p, i) => (
                         <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                          {['id', 'name', 'category', 'price', 'currency', 'stock'].map(f => (
-                            <td key={f} style={{ padding: '7px 12px', color: '#94a3b8', fontFamily: f === 'id' ? 'JetBrains Mono, monospace' : 'inherit' }}>{p[f] ?? '—'}</td>
+                          {['id', 'name', 'category', 'price', 'currency', 'stock'].map(field => (
+                            <td key={field} style={{ padding: '7px 12px', color: '#94a3b8' }}>{p[field] ?? '—'}</td>
                           ))}
                         </tr>
                       ))}
@@ -511,19 +511,17 @@ export default function CataloguePage() {
             }}>
               <Info size={15} color="#10b981" style={{ flexShrink: 0, marginTop: '1px' }} />
               <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>MongoDB Atlas Data API</strong> — Fournissez l'URL de votre Data API endpoint (format :{' '}
-                <code style={{ color: '#10b981', fontFamily: 'monospace', fontSize: '11px' }}>https://data.mongodb-api.com/app/APP_ID/endpoint/data/v1</code>).
-                Ajoutez <code style={{ color: '#10b981', fontFamily: 'monospace', fontSize: '11px' }}>?apiKey=VOTRE_CLE</code> à la fin ou utilisez la clé API dans votre URL.
+                <strong style={{ color: '#94a3b8' }}>Connexion à MongoDB</strong> — Copiez les informations de connexion depuis votre espace MongoDB Atlas. Elles restent privées et servent uniquement à lire votre catalogue.
               </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
-              <FieldRow label="URL Data API + clé *" value={mongoUri} onChange={setMongoUri}
-                placeholder="https://data.mongodb-api.com/app/data-xxxxx/endpoint/data/v1?apiKey=..."
-                hint="URL complète de l'Atlas Data API avec votre clé API en paramètre" />
+              <FieldRow label="Lien de connexion *" value={mongoUri} onChange={setMongoUri}
+                placeholder="Collez le lien fourni par MongoDB Atlas"
+                hint="Copiez le lien complet depuis les réglages de votre espace." />
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <FieldRow label="Base de données *" value={mongoDb} onChange={setMongoDb} placeholder="myDatabase" />
-                <FieldRow label="Collection *" value={mongoCollection} onChange={setMongoCollection} placeholder="products" />
+                <FieldRow label="Nom de l’espace *" value={mongoDb} onChange={setMongoDb} placeholder="Mon espace" />
+                <FieldRow label="Liste des produits *" value={mongoCollection} onChange={setMongoCollection} placeholder="Produits" />
               </div>
             </div>
 
@@ -538,7 +536,7 @@ export default function CataloguePage() {
                 boxShadow: mongoUri && !loading ? '0 4px 20px rgba(16,185,129,0.3)' : 'none',
               }}>
               {loading ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Database size={15} />}
-              {loading ? 'Connexion en cours...' : 'Importer depuis MongoDB Atlas'}
+              {loading ? 'Connexion en cours…' : 'Importer mes produits'}
             </button>
           </div>
         )}
@@ -552,20 +550,19 @@ export default function CataloguePage() {
             }}>
               <Info size={15} color="#818cf8" style={{ flexShrink: 0, marginTop: '1px' }} />
               <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>Supabase PostgREST</strong> — Trouvez vos infos dans votre Dashboard Supabase :{' '}
-                <strong style={{ color: '#a5b4fc' }}>Settings › API</strong>. Utilisez la clé <code style={{ color: '#818cf8', fontFamily: 'monospace', fontSize: '11px' }}>anon public</code> (lecture seule) ou <code style={{ color: '#818cf8', fontFamily: 'monospace', fontSize: '11px' }}>service_role</code>.
+                <strong style={{ color: '#94a3b8' }}>Connexion à Supabase</strong> — Dans les réglages de votre projet, copiez son lien et sa clé d’accès. PagePilot utilisera ces informations uniquement pour consulter vos produits.
               </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
-              <FieldRow label="URL du projet Supabase *" value={sbUrl} onChange={setSbUrl}
-                placeholder="https://xyzcompany.supabase.co"
-                hint="Trouvez-la dans Settings › API › Project URL" />
-              <FieldRow label="Clé API (anon ou service_role) *" value={sbKey} onChange={setSbKey}
-                type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI..."
-                hint="Settings › API › Project API keys" />
-              <FieldRow label="Nom de la table *" value={sbTable} onChange={setSbTable}
-                placeholder="products" hint="Nom exact de la table PostgreSQL dans Supabase" />
+              <FieldRow label="Lien du projet *" value={sbUrl} onChange={setSbUrl}
+                placeholder="Collez le lien de votre projet Supabase"
+                hint="Vous le trouverez dans les réglages de votre projet." />
+              <FieldRow label="Clé d’accès *" value={sbKey} onChange={setSbKey}
+                type="password" placeholder="Collez votre clé d’accès"
+                hint="Gardez cette clé confidentielle." />
+              <FieldRow label="Liste des produits *" value={sbTable} onChange={setSbTable}
+                placeholder="Produits" hint="Indiquez le nom de la liste qui contient vos produits." />
             </div>
 
             <FieldMapper mapping={sbColumns} setMapping={setSbColumns} />
@@ -579,7 +576,7 @@ export default function CataloguePage() {
                 boxShadow: sbUrl && !loading ? '0 4px 20px rgba(129,140,248,0.3)' : 'none',
               }}>
               {loading ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Zap size={15} />}
-              {loading ? 'Connexion Supabase...' : 'Importer depuis Supabase'}
+              {loading ? 'Connexion en cours…' : 'Importer mes produits'}
             </button>
           </div>
         )}
@@ -593,14 +590,14 @@ export default function CataloguePage() {
             }}>
               <Info size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: '1px' }} />
               <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>Connexion JDBC directe</strong> — L'hôte doit être autorisé par l'administrateur PagePilot. La connexion utilise SSL obligatoire. Maximum 10 000 lignes.
+                <strong style={{ color: '#94a3b8' }}>Relier une base existante</strong> — Demandez à votre administrateur de vous fournir les informations de connexion. PagePilot consultera uniquement la liste de vos produits.
               </div>
             </div>
 
             {/* DB Type selector */}
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#94a3b8', marginBottom: '8px' }}>
-                Type de base de données
+                Choisissez votre base de données
               </label>
               <div style={{ display: 'flex', gap: '10px' }}>
                 {['POSTGRESQL', 'MYSQL'].map(t => (
@@ -618,12 +615,12 @@ export default function CataloguePage() {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
-              <FieldRow label="Hôte (host) *" value={dbHost} onChange={setDbHost} placeholder="db.example.com" />
-              <FieldRow label="Port *" value={dbPort} onChange={setDbPort} placeholder={dbType === 'POSTGRESQL' ? '5432' : '3306'} />
+              <FieldRow label="Adresse du serveur *" value={dbHost} onChange={setDbHost} placeholder="Adresse fournie par l’administrateur" />
+              <FieldRow label="Numéro de connexion *" value={dbPort} onChange={setDbPort} placeholder={dbType === 'POSTGRESQL' ? '5432' : '3306'} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <FieldRow label="Base de données *" value={dbName} onChange={setDbName} placeholder="ma_base" />
-              <FieldRow label="Table / Vue *" value={dbTable} onChange={setDbTable} placeholder="products" />
+              <FieldRow label="Nom de la base *" value={dbName} onChange={setDbName} placeholder="Nom fourni par l’administrateur" />
+              <FieldRow label="Liste des produits *" value={dbTable} onChange={setDbTable} placeholder="Produits" />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <FieldRow label="Utilisateur *" value={dbUser} onChange={setDbUser} placeholder="pagepilot_ro" />
@@ -641,7 +638,7 @@ export default function CataloguePage() {
                 boxShadow: dbHost && !loading ? '0 4px 20px rgba(56,189,248,0.3)' : 'none',
               }}>
               {loading ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Server size={15} />}
-              {loading ? 'Connexion SQL...' : `Importer depuis ${dbType}`}
+              {loading ? 'Connexion en cours…' : 'Importer mes produits'}
             </button>
           </div>
         )}
@@ -655,17 +652,17 @@ export default function CataloguePage() {
             }}>
               <Info size={15} color="#f59e0b" style={{ flexShrink: 0, marginTop: '1px' }} />
               <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>API REST externe</strong> — L'endpoint doit retourner un JSON. Le pointeur JSON (ex: <code style={{ color: '#fbbf24', fontFamily: 'monospace', fontSize: '11px' }}>/data/products</code>) indique où se trouve le tableau de produits dans la réponse.
+                <strong style={{ color: '#94a3b8' }}>Relier un autre service</strong> — Indiquez l’adresse du service et où se trouve la liste de vos produits. Si vous ne connaissez pas ces informations, demandez-les à la personne qui gère votre site.
               </div>
             </div>
 
-            <FieldRow label="URL de l'API REST *" value={restUrl} onChange={setRestUrl}
-              placeholder="https://api.example.com/v1/products" />
+            <FieldRow label="Adresse du service *" value={restUrl} onChange={setRestUrl}
+              placeholder="Collez l’adresse fournie par votre service" />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <FieldRow label="Pointeur JSON (itemsPointer) *" value={restPointer} onChange={setRestPointer}
-                placeholder="/products" hint="Chemin vers le tableau (ex: /data/items)" />
-              <FieldRow label="Token Bearer (optionnel)" value={restToken} onChange={setRestToken}
-                type="password" placeholder="eyJhbGci..." hint="Laisser vide si l'API est publique" />
+              <FieldRow label="Emplacement des produits *" value={restPointer} onChange={setRestPointer}
+                placeholder="Indiqué par votre service" hint="Demandez cette information à la personne qui gère le service." />
+              <FieldRow label="Code d’accès (facultatif)" value={restToken} onChange={setRestToken}
+                type="password" placeholder="Collez votre code d’accès" hint="Laissez vide si aucun code n’est demandé." />
             </div>
 
             <FieldMapper mapping={restFields} setMapping={setRestFields} />
@@ -679,7 +676,7 @@ export default function CataloguePage() {
                 boxShadow: restUrl && !loading ? '0 4px 20px rgba(245,158,11,0.3)' : 'none',
               }}>
               {loading ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Globe size={15} />}
-              {loading ? 'Chargement API...' : 'Importer depuis l\'API REST'}
+              {loading ? 'Connexion en cours…' : 'Importer mes produits'}
             </button>
           </div>
         )}
@@ -693,7 +690,6 @@ export default function CataloguePage() {
         {[
           { id: 'products', label: `Produits (${products.length})`, icon: Package },
           { id: 'history',  label: `Historique (${history.length})`, icon: History },
-          { id: 'xml',      label: 'Données XML brutes', icon: FileText },
         ].map(tab => {
           const Icon = tab.icon;
           const active = activeView === tab.id;
@@ -720,7 +716,7 @@ export default function CataloguePage() {
               <Search size={16} color="#475569" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
               <input
                 type="text" value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="Rechercher par nom, catégorie ou ID..."
+                placeholder="Rechercher un produit..."
                 style={{
                   width: '100%', padding: '10px 14px 10px 38px', borderRadius: '10px',
                   background: '#0d1526', border: '1px solid rgba(255,255,255,0.08)',
@@ -755,10 +751,10 @@ export default function CataloguePage() {
                   {/* Header */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                     <span style={{
-                      fontSize: '10px', fontFamily: 'JetBrains Mono, monospace', padding: '3px 7px',
+                      fontSize: '10px', padding: '3px 7px',
                       borderRadius: '5px', background: 'rgba(56,189,248,0.1)', color: '#38bdf8',
                       border: '1px solid rgba(56,189,248,0.2)', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                    }}>{p.id}</span>
+                    }}>Réf. {p.id}</span>
                     <span style={{
                       fontSize: '10px', padding: '3px 8px', borderRadius: '20px',
                       background: 'rgba(255,255,255,0.05)', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.3px',
@@ -827,14 +823,14 @@ export default function CataloguePage() {
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <span style={{ color: ok ? '#34d399' : '#fb7185', fontWeight: 700, fontSize: '13px' }}>
-                          {h.status}
+                          {ok ? 'Terminé' : 'À vérifier'}
                         </span>
-                        <Badge color="#94a3b8" bg="rgba(255,255,255,0.05)">{h.sourceType}</Badge>
+                        <Badge color="#94a3b8" bg="rgba(255,255,255,0.05)">{({ FILE: 'Fichier', MONGODB: 'MongoDB', SUPABASE: 'Supabase', DATABASE: 'Base de données', REST: 'Autre service' })[h.sourceType] || 'Import'}</Badge>
                         {ok && <Badge color="#34d399" bg="rgba(52,211,153,0.08)">{h.importedRows} produits</Badge>}
                       </div>
                       <div style={{ color: '#334155', fontSize: '11px', marginTop: '3px' }}>
                         {new Date(h.importedAt).toLocaleString('fr-FR')} —
-                        +{h.added} ajoutés · ~{h.updated} mis à jour · -{h.removed} supprimés
+                        {h.added} ajoutés · {h.updated} mis à jour · {h.removed} retirés
                       </div>
                     </div>
                   </div>
@@ -842,26 +838,6 @@ export default function CataloguePage() {
               })}
             </div>
           )}
-        </div>
-      )}
-
-      {/* ── XML View ── */}
-      {activeView === 'xml' && (
-        <div style={card}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <span style={{ fontSize: '12px', color: '#475569', fontFamily: 'JetBrains Mono, monospace' }}>
-              GET /api/catalogue → application/xml (validé par catalogue.xsd)
-            </span>
-            <Badge color="#38bdf8" bg="rgba(56,189,248,0.08)">W3C XML Schema ✓</Badge>
-          </div>
-          <pre style={{
-            background: '#030712', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px',
-            padding: '18px', overflowX: 'auto', fontSize: '12px', color: '#7dd3fc',
-            lineHeight: 1.6, maxHeight: '520px', overflowY: 'auto',
-            fontFamily: 'JetBrains Mono, monospace',
-          }}>
-            {catalogue?.xml || '<!-- Catalogue vide — importez des produits -->'}
-          </pre>
         </div>
       )}
 

@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { getProfile, updateProfile } from '../api/profileApi';
-import { User, Save, CheckCircle2, AlertCircle, Shield, Building, Globe } from 'lucide-react';
+import { Save, CheckCircle2, AlertCircle, Shield, Building } from 'lucide-react';
 import ModernSelect from '../components/ModernSelect';
 
 const LANGUAGE_OPTIONS = [
-  { value: 'fr', label: '🇫🇷 Français (fr)' },
-  { value: 'en', label: '🇬🇧 English (en)' },
-  { value: 'ar', label: '🇹🇳 العربية (ar)' },
+  { value: 'fr', label: '🇫🇷 Français' },
+  { value: 'en', label: '🇬🇧 English' },
+  { value: 'ar', label: '🇹🇳 العربية' },
 ];
 
 export default function ProfilePage() {
@@ -46,8 +46,8 @@ export default function ProfilePage() {
         displayName: profile.displayName,
         defaultLanguage: profile.defaultLanguage,
       });
-      setStatus({ type: 'success', message: 'Profil tenant mis à jour avec succès via PUT /api/profile (XML)' });
-    } catch (err) {
+      setStatus({ type: 'success', message: 'Vos informations ont été mises à jour.' });
+    } catch {
       setStatus({ type: 'error', message: 'Erreur lors de la mise à jour du profil' });
     } finally {
       setSaving(false);
@@ -78,9 +78,9 @@ export default function ProfilePage() {
   return (
     <div>
       <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Profil du Tenant & Espace Client</h1>
+        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Mon espace</h1>
         <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
-          Endpoints REST <code style={{ color: '#38bdf8' }}>GET & PUT /api/profile</code> (Content-Type: <code style={{ color: '#34d399' }}>application/xml</code>) · Isolation Multi-Tenant
+          Gérez le nom de votre activité et la langue de vos échanges.
         </p>
       </div>
 
@@ -104,7 +104,7 @@ export default function ProfilePage() {
               {profile.displayName || 'Espace Client'}
             </div>
             <div style={{ color: '#64748b', fontSize: '12px', fontFamily: 'monospace', marginTop: '4px' }}>
-              Tenant ID : <span style={{ color: '#38bdf8' }}>{profile.tenantId || 'Chargement...'}</span>
+              Vos informations PagePilot
             </div>
           </div>
         </div>
@@ -130,7 +130,7 @@ export default function ProfilePage() {
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div>
             <label style={{ color: '#cbd5e1', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
-              Nom d'Affichage du Tenant
+              Nom de votre activité
             </label>
             <input
               type="text"
@@ -144,13 +144,14 @@ export default function ProfilePage() {
 
           <div>
             <label style={{ color: '#cbd5e1', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
-              Langue par Défaut de la Marque
+              Langue préférée
             </label>
             <ModernSelect
               value={profile.defaultLanguage}
               onChange={val => setProfile(p => ({ ...p, defaultLanguage: val }))}
               options={LANGUAGE_OPTIONS}
               width="100%"
+              ariaLabel="Langue préférée"
             />
           </div>
 
@@ -174,7 +175,7 @@ export default function ProfilePage() {
               }}
             >
               <Save size={16} />
-              {saving ? 'Sauvegarde XML en cours...' : 'Enregistrer les Modifications (PUT XML)'}
+              {saving ? 'Enregistrement…' : 'Enregistrer'}
             </button>
           </div>
         </form>
@@ -191,7 +192,7 @@ export default function ProfilePage() {
         }}>
           <Shield size={18} color="#38bdf8" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.5 }}>
-            <strong style={{ color: '#38bdf8' }}>Principe d'Isolation Multi-Tenant :</strong> Toutes les requêtes (Catalogue, Messagerie, Pages, IA) sont strictement cloisonnées par votre identifiant de tenant authentifié par JWT.
+            <strong style={{ color: '#38bdf8' }}>Votre espace reste privé.</strong> Seules les personnes autorisées peuvent accéder aux informations de votre activité.
           </div>
         </div>
       </div>

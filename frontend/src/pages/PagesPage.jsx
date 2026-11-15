@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getPages, disconnectPage } from '../api/pagesApi';
-import { Tv2, Shield, Trash2, Plus, ExternalLink, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
+import { Tv2, Trash2, Plus, ExternalLink, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 
 export default function PagesPage() {
   const [pages, setPages] = useState([]);
@@ -36,7 +36,7 @@ export default function PagesPage() {
     if (!window.confirm('Voulez-vous vraiment déconnecter cette page Facebook ?')) return;
     try {
       await disconnectPage(pageId);
-      setStatus({ type: 'success', message: `Page ${pageId} déconnectée avec succès (DELETE /api/pages/${pageId})` });
+      setStatus({ type: 'success', message: 'La page Facebook a été déconnectée.' });
       await loadPages();
     } catch (err) {
       setStatus({ type: 'error', message: 'Erreur lors de la déconnexion de la page' });
@@ -47,9 +47,9 @@ export default function PagesPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
         <div>
-          <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Pages Facebook Intégrées</h1>
+          <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Réseaux sociaux</h1>
           <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
-            Endpoints REST <code style={{ color: '#38bdf8' }}>GET & DELETE /api/pages</code> · Meta Graph API v27.0 · HMAC-SHA256
+            Gérez les pages Facebook reliées à votre espace.
           </p>
         </div>
         <button
@@ -126,31 +126,14 @@ export default function PagesPage() {
                     padding: '3px 8px',
                     borderRadius: '20px',
                     background: 'rgba(52, 211, 153, 0.15)',
-                    border: '1px solid rgba(52, 211, 153, 0.3)',
-                    color: '#34d399',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}>
-                    <Shield size={10} /> Webhook HMAC
-                  </span>
-                  <span style={{
-                    fontSize: '10px',
-                    fontWeight: 600,
-                    padding: '3px 8px',
-                    borderRadius: '20px',
-                    background: 'rgba(52, 211, 153, 0.15)',
                     color: '#34d399',
                   }}>
-                    Active
+                    Connectée
                   </span>
                 </div>
               </div>
 
               <div style={{ color: '#f8fafc', fontWeight: 800, fontSize: '16px' }}>{page.name}</div>
-              <div style={{ color: '#64748b', fontSize: '12px', fontFamily: 'monospace', marginTop: '4px' }}>
-                ID: {page.id}
-              </div>
               {page.connectedAt && (
                 <div style={{ color: '#94a3b8', fontSize: '11px', marginTop: '6px' }}>
                   Connectée le : {new Date(page.connectedAt).toLocaleDateString()}
@@ -177,7 +160,7 @@ export default function PagesPage() {
                   gap: '6px',
                 }}
               >
-                <Trash2 size={13} /> Déconnecter (DELETE)
+                <Trash2 size={13} /> Déconnecter
               </button>
             </div>
           </div>
@@ -211,7 +194,7 @@ export default function PagesPage() {
           <div>
             <div style={{ color: '#f8fafc', fontWeight: 700, fontSize: '14px' }}>Connecter une Page Facebook</div>
             <div style={{ color: '#64748b', fontSize: '12px', marginTop: '4px' }}>
-              Flux OAuth 2.0 sécurisé avec chiffrement de tokens AES-256-GCM
+              Reliez votre page pour gérer vos publications et vos messages depuis PagePilot.
             </div>
           </div>
           <button
@@ -231,7 +214,7 @@ export default function PagesPage() {
               marginTop: '4px',
             }}
           >
-            <Plus size={14} /> Démarrer OAuth Meta
+            <Plus size={14} /> Connecter Facebook
           </button>
         </div>
       </div>
