@@ -118,7 +118,7 @@ public class SecurityConfiguration implements EnvironmentAware {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(csrfTokenRequestHandler)
-                        .ignoringRequestMatchers("/api/meta/webhooks"))
+                        .ignoringRequestMatchers("/api/meta/webhooks", "/api/auth/demo"))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/**", "/api/dev/mailbox/**", "/api/meta/oauth/callback",

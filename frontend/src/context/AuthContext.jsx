@@ -29,6 +29,14 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const demoLogin = async () => {
+    const res = await api.post('/auth/demo');
+    const session = { token: 'authenticated', ...res.data };
+    setUser(session);
+    localStorage.setItem('userSession', JSON.stringify(session));
+    return res.data;
+  };
+
   const logout = async () => {
     await logoutApi();
     localStorage.removeItem('userSession');
@@ -37,7 +45,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, demoLogin, logout }}>
       {!loading && children}
     </AuthContext.Provider>
   );

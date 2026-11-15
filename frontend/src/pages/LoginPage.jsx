@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Zap, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: 'admin@pagepilot.tn', password: 'Password123!' });
   const [error, setError] = useState('');
@@ -161,49 +161,14 @@ export default function LoginPage() {
           <button
             className="login-demo"
             type="button"
+            disabled={loading}
             onClick={async () => {
               setLoading(true);
               setError('');
               try {
-                // 1. Fetch CSRF
-                const csrfRes = await fetch('/api/auth/csrf');
-                const csrfData = await csrfRes.json();
-                const csrfToken = csrfData.token;
-                sessionStorage.setItem('csrfToken', csrfToken);
-
-                // 2. Register demo user
-                const demoEmail = `demo-${Date.now()}@pagepilot.tn`;
-                const demoPwd = 'Password123!456';
-                const regRes = await fetch('/api/auth/register', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken },
-                  body: JSON.stringify({
-                    firstName: 'Démo',
-                    lastName: 'Manager',
-                    email: demoEmail,
-                    phone: '+21699000111',
-                    password: demoPwd,
-                    tenantName: 'Boulangerie Al Amal'
-                  })
-                });
-
-                // 3. Get verification link from dev mailbox
-                const mailRes = await fetch(`/api/dev/mailbox/${encodeURIComponent(demoEmail)}`);
-                const mailData = await mailRes.json();
-                const tokenMatch = mailData.link.match(/token=([A-Za-z0-9_-]+)/);
-                if (tokenMatch) {
-                  // 4. Verify email
-                  await fetch('/api/auth/verify-email', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken },
-                    body: JSON.stringify({ token: tokenMatch[1] })
-                  });
-                }
-
-                // 5. Login
-                await login({ email: demoEmail, password: demoPwd });
+                await demoLogin();
                 navigate('/dashboard');
-              } catch {
+              } catch (err) {
                 setError('La création de votre accès d’essai a échoué. Réessayez dans un instant.');
               } finally {
                 setLoading(false);

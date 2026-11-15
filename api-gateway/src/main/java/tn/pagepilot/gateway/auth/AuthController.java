@@ -93,6 +93,12 @@ public final class AuthController {
         return sessionResponse(pair, response);
     }
 
+    @PostMapping("/demo")
+    public ResponseEntity<AuthDtos.SessionResponse> demo(HttpServletResponse response) {
+        AuthService.TokenPair pair = authService.createDemoSession();
+        return sessionResponse(pair, response);
+    }
+
     @PostMapping("/refresh")
     public ResponseEntity<AuthDtos.SessionResponse> refresh(
             @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken,

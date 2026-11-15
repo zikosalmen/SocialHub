@@ -94,6 +94,34 @@ public class AuthService {
     }
 
     @Transactional
+    public TokenPair createDemoSession() {
+        Instant now = clock.instant();
+        UUID userId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+        String demoEmail = "demo-" + System.currentTimeMillis() + "@pagepilot.tn";
+        String emailNorm = normalizeEmail(demoEmail);
+
+        jdbc.update("""
+                INSERT INTO users (id, first_name, last_name, email, email_normalized,
+                    phone_e164, password_hash, email_verified_at, created_at)
+                VALUES (?, 'Démo', 'Manager', ?, ?, '+21699000111', ?, ?, ?)
+                """,
+                userId, demoEmail, emailNorm, passwordEncoder.encode("Demo1234!"),
+                timestamp(now), timestamp(now));
+
+        jdbc.update("INSERT INTO tenants (id, name, created_at) VALUES (?, 'Boulangerie Al Amal', ?)",
+                tenantId, timestamp(now));
+
+        jdbc.update("""
+                INSERT INTO tenant_memberships (tenant_id, user_id, role, created_at)
+                VALUES (?, ?, 'OWNER', ?)
+                """, tenantId, userId, timestamp(now));
+
+        Membership membership = new Membership(tenantId, "OWNER", "Boulangerie Al Amal");
+        return mintTokenPair(userId, membership, UUID.randomUUID());
+    }
+
+    @Transactional
     public void verifyEmail(String token) {
         String hash = hashToken(validateToken(token));
         List<TokenOwner> rows = jdbc.query("""
