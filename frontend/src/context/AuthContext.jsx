@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { login as loginApi, logout as logoutApi, fetchCsrf } from '../api/authApi';
+import { login as loginApi, demoLogin as demoLoginApi, logout as logoutApi, fetchCsrf } from '../api/authApi';
 
 const AuthContext = createContext(null);
 
@@ -30,11 +30,11 @@ export function AuthProvider({ children }) {
   };
 
   const demoLogin = async () => {
-    const res = await api.post('/auth/demo');
-    const session = { token: 'authenticated', ...res.data };
+    const data = await demoLoginApi();
+    const session = { token: 'authenticated', ...data };
     setUser(session);
     localStorage.setItem('userSession', JSON.stringify(session));
-    return res.data;
+    return data;
   };
 
   const logout = async () => {

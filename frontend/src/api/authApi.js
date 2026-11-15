@@ -37,3 +37,11 @@ export const register = async ({ email, password, name }) => {
   return api.post('/auth/register', { email, password, name });
 };
 
+export const demoLogin = async () => {
+  const res = await api.post('/auth/demo');
+  if (res.data) {
+    localStorage.setItem('userSession', JSON.stringify(res.data));
+  }
+  return res.data;
+};
+
