@@ -328,9 +328,15 @@ export default function ApiKeysPage() {
         }));
         setAvailableModels(opts.length > 0 ? opts : fallbackModels(aiProvider));
         setModelsSource(data.source || 'default');
-        // Si le modèle actuel n'est pas dans la nouvelle liste → sélectionner le premier
-        if (opts.length > 0 && !opts.find(o => o.value === aiModel)) {
-          setAiModel(opts[0].value);
+        // Si le modèle actuel n'est pas dans la nouvelle liste → sélectionner le meilleur
+        if (opts.length > 0) {
+          const hasCurrent = opts.some(o => o.value === aiModel);
+          if (!hasCurrent) {
+            const best = opts.find(o => o.value.includes('1.5-flash') || o.value.includes('2.0-flash'))
+              || opts.find(o => o.value.includes('flash'))
+              || opts[0];
+            setAiModel(best.value);
+          }
         }
       } catch {
         if (!cancelled) {
@@ -356,6 +362,20 @@ export default function ApiKeysPage() {
         { value: 'gpt-4o', label: 'gpt-4o', description: 'Modèle complet' },
         { value: 'gpt-4o-mini', label: 'gpt-4o-mini', description: 'Économique & Efficace' },
       ];
+
+  // Synchronise et garantit qu'un modèle valide est TOUJOURS sélectionné dès que les modèles sont disponibles
+  useEffect(() => {
+    if (availableModels.length === 0) return;
+    const isCurrentInList = availableModels.some(m => m.value === aiModel);
+    if (!isCurrentInList) {
+      const best = availableModels.find(m => m.value.includes('1.5-flash') || m.value.includes('2.0-flash'))
+        || availableModels.find(m => m.value.includes('flash'))
+        || availableModels[0];
+      if (best) {
+        setAiModel(best.value);
+      }
+    }
+  }, [availableModels, aiModel]);
 
   // ─── AUTO-SAVE CLÉ IA ────────────────────────────────────────────────────
   // Dès que l'utilisateur cesse de taper la clé IA pendant 1,5s → sauvegarde auto
@@ -460,10 +480,11 @@ export default function ApiKeysPage() {
     setTestingAi(true);
     setAiTestResult(null);
     try {
+      const modelToSend = aiModel || (availableModels[0]?.value) || (aiProvider === 'gemini' ? 'gemini-1.5-flash' : 'gpt-4o-mini');
       const res = await keysApi.testAi({
         provider: aiProvider,
         apiKey: aiApiKey,
-        model: aiModel
+        model: modelToSend
       });
       setAiTestResult(res);
     } catch (err) {

@@ -408,7 +408,7 @@ public class ApiKeysRestController {
 
         String provider = body.getOrDefault("provider", "gemini").strip().toLowerCase();
         String apiKey = body.getOrDefault("apiKey", "").strip();
-        String model = body.getOrDefault("model", "gemini-1.5-flash").strip();
+        String model = body.getOrDefault("model", "").strip();
 
         if (apiKey.isBlank() || apiKey.startsWith("***") || apiKey.contains("...")) {
             var rows = jdbc.queryForList("SELECT ai_api_key, ai_model FROM tenants WHERE id = ?", tenant.tenantId());
@@ -418,6 +418,14 @@ public class ApiKeysRestController {
                     model = (String) rows.getFirst().get("ai_model");
                 }
             }
+        }
+
+        // Fallback model si vide ou invalide
+        if (model.isBlank()) {
+            model = "gemini".equals(provider) ? "gemini-1.5-flash" : "gpt-4o-mini";
+        }
+        if (model.startsWith("models/")) {
+            model = model.substring("models/".length());
         }
 
         if (apiKey == null || apiKey.isBlank()) {
@@ -433,35 +441,64 @@ public class ApiKeysRestController {
         }
 
         try {
-            String baseUrl = "gemini".equals(provider)
-                    ? "https://generativelanguage.googleapis.com/v1beta/openai"
-                    : "https://api.openai.com/v1";
-
-            String testPayload = json.writeValueAsString(Map.of(
-                    "model", model,
-                    "messages", java.util.List.of(Map.of("role", "user", "content", "Réponds par: OK")),
-                    "max_tokens", 5));
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/chat/completions"))
-                    .timeout(Duration.ofSeconds(6))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + apiKey)
-                    .POST(HttpRequest.BodyPublishers.ofString(testPayload))
-                    .build();
+            HttpRequest request;
+            if ("gemini".equals(provider)) {
+                // ── Gemini natif : generateContent (compatible avec TOUS les modèles live) ──
+                // Les modèles nommés "xxx-exp" ou "xxx-latest" ne fonctionnent qu'avec cet endpoint.
+                String testPayload = json.writeValueAsString(Map.of(
+                        "contents", java.util.List.of(Map.of(
+                                "parts", java.util.List.of(Map.of("text", "OK"))))));
+                request = HttpRequest.newBuilder()
+                        .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
+                                + model + ":generateContent?key=" + apiKey))
+                        .timeout(Duration.ofSeconds(10))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(testPayload))
+                        .build();
+            } else {
+                // ── OpenAI : endpoint standard ──
+                String testPayload = json.writeValueAsString(Map.of(
+                        "model", model,
+                        "messages", java.util.List.of(Map.of("role", "user", "content", "OK")),
+                        "max_tokens", 5));
+                request = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.openai.com/v1/chat/completions"))
+                        .timeout(Duration.ofSeconds(10))
+                        .header("Content-Type", "application/json")
+                        .header("Authorization", "Bearer " + apiKey)
+                        .POST(HttpRequest.BodyPublishers.ofString(testPayload))
+                        .build();
+            }
 
             HttpResponse<String> resp = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (resp.statusCode() == 200) {
                 return ResponseEntity.ok(Map.of(
                         "success", true,
-                        "message", "Connexion réussie ! L'API " + ( "gemini".equals(provider) ? "Google Gemini" : "OpenAI" ) + " a répondu correctement.",
+                        "message", "✅ Connexion réussie ! L'API " + ("gemini".equals(provider) ? "Google Gemini" : "OpenAI") + " a répondu correctement avec le modèle « " + model + " ».",
                         "provider", provider,
                         "model", model));
             } else {
+                String errorMsg = "";
+                try {
+                    JsonNode errNode = json.readTree(resp.body());
+                    errorMsg = errNode.path("error").path("message").asText("");
+                } catch (Exception ignored) {}
+
+                String diagnostic;
+                if (resp.statusCode() == 404) {
+                    diagnostic = "Le modèle « " + model + " » est introuvable ou non supporté (HTTP 404)."
+                            + (errorMsg.isBlank() ? " Veuillez sélectionner un autre modèle dans la liste déroulante ci-dessus." : " (" + errorMsg + ")");
+                } else if (resp.statusCode() == 400 || resp.statusCode() == 401 || resp.statusCode() == 403) {
+                    diagnostic = "Clé API invalide ou permissions insuffisantes (HTTP " + resp.statusCode() + ")"
+                            + (errorMsg.isBlank() ? "" : " : " + errorMsg);
+                } else {
+                    diagnostic = "Erreur API " + provider.toUpperCase() + " (HTTP " + resp.statusCode() + ")"
+                            + (errorMsg.isBlank() ? "" : " : " + errorMsg);
+                }
                 return ResponseEntity.ok(Map.of(
                         "success", false,
-                        "message", "Échec d'authentification (" + resp.statusCode() + ") : Vérifiez la validité de votre clé API " + provider.toUpperCase()));
+                        "message", "❌ " + diagnostic));
             }
         } catch (Exception ex) {
             return ResponseEntity.ok(Map.of(

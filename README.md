@@ -1,3 +1,16 @@
+
+# 1. Lancer l'API Gateway Spring Boot
+& "C:\Program Files\Java\jdk-25.0.4.1\bin\java.exe" "-Dspring.profiles.active=local" -jar api-gateway\target\api-gateway-0.1.0-SNAPSHOT.jar
+& "C:\Program Files\Java\jdk-25.0.4.1\bin\java.exe" "-Dserver.port=8090" -jar mock-meta\target\mock-meta-0.1.0-SNAPSHOT.jar
+
+
+
+# 2. Lancer le serveur de développement
+cd frontend
+npm run dev 
+
+
+
 # PagePilot SOA — Architecture REST & Échange XML
 
 PagePilot est une plateforme SaaS de gestion de Pages Facebook augmentée par IA, développée dans le cadre du cours d'**Architecture Orientée Services (SOA)**.
