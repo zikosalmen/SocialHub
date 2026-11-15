@@ -280,6 +280,10 @@ export default function ApiKeysPage() {
   const [metaPageName, setMetaPageName] = useState('');
   const [showMetaToken, setShowMetaToken] = useState(false);
 
+  // Auto-save state
+  const [autoSaving, setAutoSaving] = useState(false);    // spinner discret
+  const [autoSaved, setAutoSaved] = useState(false);       // coche verte rapide
+
   // Status & tests
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -352,6 +356,46 @@ export default function ApiKeysPage() {
         { value: 'gpt-4o', label: 'gpt-4o', description: 'Modèle complet' },
         { value: 'gpt-4o-mini', label: 'gpt-4o-mini', description: 'Économique & Efficace' },
       ];
+
+  // ─── AUTO-SAVE CLÉ IA ────────────────────────────────────────────────────
+  // Dès que l'utilisateur cesse de taper la clé IA pendant 1,5s → sauvegarde auto
+  useEffect(() => {
+    const key = aiApiKey.trim();
+    if (!key || key.startsWith('***') || key.includes('...')) return;
+    const timer = setTimeout(async () => {
+      setAutoSaving(true);
+      setAutoSaved(false);
+      try {
+        await keysApi.updateConfig({ aiProvider, aiModel, aiApiKey: key, metaPageId, metaPageName });
+        setAutoSaved(true);
+        setAiApiKey('');
+        await loadConfig();
+        setTimeout(() => setAutoSaved(false), 2500);
+      } catch { /* silencieux — l'utilisateur peut quand même cliquer Enregistrer */ }
+      finally { setAutoSaving(false); }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [aiApiKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ─── AUTO-SAVE JETON META ────────────────────────────────────────────────
+  // Dès que l'utilisateur cesse de taper le jeton Meta pendant 1,5s → sauvegarde auto
+  useEffect(() => {
+    const token = metaAccessToken.trim();
+    if (!token || token.startsWith('***') || token.includes('...')) return;
+    const timer = setTimeout(async () => {
+      setAutoSaving(true);
+      setAutoSaved(false);
+      try {
+        await keysApi.updateConfig({ aiProvider, aiModel, metaAccessToken: token, metaPageId, metaPageName });
+        setAutoSaved(true);
+        setMetaAccessToken('');
+        await loadConfig();
+        setTimeout(() => setAutoSaved(false), 2500);
+      } catch { /* silencieux */ }
+      finally { setAutoSaving(false); }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [metaAccessToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Défilement automatique du tutoriel (slideshow pédagogique)
   useEffect(() => {
@@ -720,8 +764,21 @@ export default function ApiKeysPage() {
                     {showAiKey ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                  {aiProvider === 'gemini' ? 'Format : commence par AIzaSy. Ne sera jamais affichée en clair.' : 'Format : commence par sk-. Stockage sécurisé.'}
+                <div style={{ fontSize: '11px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {autoSaving && aiApiKey.trim() ? (
+                    <span style={{ color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', border: '1.5px solid #38bdf8', borderTopColor: 'transparent', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
+                      Sauvegarde automatique…
+                    </span>
+                  ) : autoSaved && !aiApiKey.trim() ? (
+                    <span style={{ color: '#34d399', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <CheckCircle2 size={12} /> Clé IA enregistrée automatiquement !
+                    </span>
+                  ) : (
+                    <span style={{ color: '#64748b' }}>
+                      {aiProvider === 'gemini' ? 'Format : commence par AIzaSy. Ne sera jamais affichée en clair.' : 'Format : commence par sk-. Stockage sécurisé.'}
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -845,8 +902,21 @@ export default function ApiKeysPage() {
                   {showMetaToken ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                Jeton débutant par EAA... chiffré en base de données avec AES-256-GCM.
+              <div style={{ fontSize: '11px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {autoSaving && metaAccessToken.trim() ? (
+                  <span style={{ color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', border: '1.5px solid #38bdf8', borderTopColor: 'transparent', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
+                    Sauvegarde automatique…
+                  </span>
+                ) : autoSaved && !metaAccessToken.trim() ? (
+                  <span style={{ color: '#34d399', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <CheckCircle2 size={12} /> Jeton Meta enregistré automatiquement !
+                  </span>
+                ) : (
+                  <span style={{ color: '#64748b' }}>
+                    Jeton débutant par EAA... chiffré en base de données avec AES-256-GCM.
+                  </span>
+                )}
               </div>
             </div>
 
