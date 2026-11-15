@@ -9,21 +9,30 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     fetchCsrf();
-    const token = sessionStorage.getItem('accessToken');
-    if (token) {
-      setUser({ token });
+    const stored = localStorage.getItem('userSession') || sessionStorage.getItem('accessToken');
+    if (stored) {
+      try {
+        const parsed = typeof stored === 'string' && stored.startsWith('{') ? JSON.parse(stored) : { token: stored };
+        setUser(parsed);
+      } catch {
+        setUser({ token: stored });
+      }
     }
     setLoading(false);
   }, []);
 
   const login = async (creds) => {
     const data = await loginApi(creds);
-    setUser({ token: data.accessToken });
+    const session = { token: data.accessToken || 'authenticated', ...data };
+    setUser(session);
+    localStorage.setItem('userSession', JSON.stringify(session));
     return data;
   };
 
   const logout = async () => {
     await logoutApi();
+    localStorage.removeItem('userSession');
+    sessionStorage.clear();
     setUser(null);
   };
 

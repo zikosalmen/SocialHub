@@ -35,7 +35,7 @@ public final class AuthController {
             AuthService authService,
             Clock clock,
             @Value("${pagepilot.auth.cookie-secure:true}") boolean secureCookies,
-            @Value("${pagepilot.auth.refresh-token-ttl:P30D}") String refreshTokenTtl) {
+            @Value("${pagepilot.auth.refresh-token-ttl:P60D}") String refreshTokenTtl) {
         this.authService = authService;
         this.clock = clock;
         this.secureCookies = secureCookies;

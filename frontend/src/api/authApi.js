@@ -16,8 +16,8 @@ export const fetchCsrf = async () => {
 export const login = async ({ email, password }) => {
   await fetchCsrf();
   const res = await api.post('/auth/login', { email, password });
-  if (res.data?.accessToken) {
-    sessionStorage.setItem('accessToken', res.data.accessToken);
+  if (res.data) {
+    localStorage.setItem('userSession', JSON.stringify(res.data));
   }
   return res.data;
 };
@@ -28,6 +28,7 @@ export const logout = async () => {
   } catch (e) {
     // Ignore error on logout
   }
+  localStorage.removeItem('userSession');
   sessionStorage.clear();
 };
 

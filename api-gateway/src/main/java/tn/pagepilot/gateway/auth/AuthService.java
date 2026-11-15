@@ -48,8 +48,8 @@ public class AuthService {
             EmailDelivery emailDelivery,
             Clock clock,
             @Value("${pagepilot.web.base-url:http://localhost:3000}") String webBaseUrl,
-            @Value("${pagepilot.auth.access-token-ttl:PT15M}") String accessTokenTtl,
-            @Value("${pagepilot.auth.refresh-token-ttl:P30D}") String refreshTokenTtl) {
+            @Value("${pagepilot.auth.access-token-ttl:P60D}") String accessTokenTtl,
+            @Value("${pagepilot.auth.refresh-token-ttl:P60D}") String refreshTokenTtl) {
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
