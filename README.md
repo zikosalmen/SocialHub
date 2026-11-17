@@ -1,15 +1,25 @@
 
-# 1. Lancer l'API Gateway Spring Boot
-& "C:\Program Files\Java\jdk-25.0.4.1\bin\java.exe" "-Dspring.profiles.active=local" -jar api-gateway\target\api-gateway-0.1.0-SNAPSHOT.jar
-& "C:\Program Files\Java\jdk-25.0.4.1\bin\java.exe" "-Dserver.port=8090" -jar mock-meta\target\mock-meta-0.1.0-SNAPSHOT.jar
+# 🚀 Démarrage Rapide (1-Clic)
 
+Pour lancer **tous les services en même temps** sans conflit de port :
 
+```cmd
+demarrer.bat
+```
+*(ou faites un **double-clic** sur le fichier `demarrer.bat` dans l'explorateur Windows, ou tapez `.\demarrer.ps1` dans PowerShell).*
 
-# 2. Lancer le serveur de développement
-cd frontend
-npm run dev 
+Ce script s'occupe de tout automatiquement :
+1. Libère les ports 8080, 8090 et 3000 s'ils sont déjà occupés.
+2. Démarre l'API Gateway Spring Boot (port 8080 avec Java 25).
+3. Démarre le Simulateur Meta Graph (port 8090 avec Java 25).
+4. Démarre le Frontend React Vite (port 3000).
 
+Pour tout arrêter proprement :
+```cmd
+arreter.bat
+```
 
+---
 
 # PagePilot SOA — Architecture REST & Échange XML
 
