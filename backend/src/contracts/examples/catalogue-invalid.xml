@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<catalogue xmlns="urn:pagepilot:catalogue:v1">
-    <product id="INVALID-001">
-        <name>Produit invalide</name>
-        <category>démo</category>
-        <price>-4.00</price>
-        <stock>-1</stock>
-    </product>
-</catalogue>
