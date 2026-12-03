@@ -58,35 +58,36 @@ export default function ProfilePage() {
     width: '100%',
     padding: '12px 14px',
     borderRadius: '10px',
-    background: 'rgba(255, 255, 255, 0.05)',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    color: '#f8fafc',
+    background: 'var(--input-bg)',
+    border: '1px solid var(--input-border)',
+    color: 'var(--text-primary)',
     fontSize: '13px',
     outline: 'none',
     boxSizing: 'border-box',
   };
 
   const cardStyle = {
-    background: 'rgba(15, 23, 42, 0.75)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    borderRadius: '14px',
-    padding: '28px',
-    maxWidth: '680px',
-    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)',
+    background: 'var(--card-bg)',
+    border: '1px solid var(--card-border)',
+    borderRadius: '16px',
+    padding: 'clamp(16px, 3vw, 28px)',
+    width: '100%',
+    maxWidth: '780px',
+    boxShadow: 'var(--shadow-card)',
   };
 
   return (
-    <div>
+    <div style={{ width: '100%', padding: 'clamp(14px, 2.5vw, 40px)', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Mon espace</h1>
-        <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
+        <h1 style={{ color: 'var(--text-primary)', fontSize: '26px', fontWeight: 800, margin: 0 }}>Mon espace</h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px' }}>
           Gérez le nom de votre activité et la langue de vos échanges.
         </p>
       </div>
 
       <div style={cardStyle}>
         {/* Header Tenant Info */}
-        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '28px', paddingBottom: '20px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'center', marginBottom: '28px', paddingBottom: '20px', borderBottom: '1px solid var(--card-border)' }}>
           <div style={{
             width: '56px',
             height: '56px',
@@ -100,11 +101,11 @@ export default function ProfilePage() {
             <Building size={28} color="#070a12" />
           </div>
           <div>
-            <div style={{ color: '#f8fafc', fontWeight: 800, fontSize: '18px' }}>
+            <div style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '18px' }}>
               {profile.displayName || 'Espace Client'}
             </div>
             <div style={{ color: '#64748b', fontSize: '12px', fontFamily: 'monospace', marginTop: '4px' }}>
-              Vos informations PagePilot
+              Vos informations SocialHub
             </div>
           </div>
         </div>
@@ -129,7 +130,7 @@ export default function ProfilePage() {
 
         <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div>
-            <label style={{ color: '#cbd5e1', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+            <label style={{ color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
               Nom de votre activité
             </label>
             <input
@@ -143,7 +144,7 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label style={{ color: '#cbd5e1', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+            <label style={{ color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
               Langue préférée
             </label>
             <ModernSelect

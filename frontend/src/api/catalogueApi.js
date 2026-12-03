@@ -51,6 +51,16 @@ export const importMongodb = async (payload) => {
 };
 
 // ── Supabase (PostgREST) ───────────────────────────────────────────────────
+export const getSupabaseConfig = async () => {
+  const res = await api.get('/catalogues/supabase/config');
+  return res.data;
+};
+
+export const analyzeSupabase = async (payload) => {
+  const res = await api.post('/catalogues/supabase/analyze', payload);
+  return res.data;
+};
+
 export const importSupabase = async (payload) => {
   const res = await api.post('/catalogues/import/supabase', payload);
   return res.data;
@@ -77,6 +87,11 @@ export const getCatalogueJson = async () => {
 
 export const getCatalogueHistory = async () => {
   const res = await api.get('/catalogues/history');
+  return res.data;
+};
+
+export const clearCatalogue = async () => {
+  const res = await api.delete('/catalogues');
   return res.data;
 };
 

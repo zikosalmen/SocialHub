@@ -71,7 +71,7 @@ export default function LoginPage() {
           }}>
             <Zap size={24} color="#070a12" strokeWidth={3} />
           </div>
-          <h1 style={{ color: '#f8fafc', fontSize: '22px', fontWeight: 800, margin: 0 }}>PagePilot</h1>
+          <h1 style={{ color: '#f8fafc', fontSize: '22px', fontWeight: 800, margin: 0 }}>SocialHub</h1>
           <p style={{ color: '#94a3b8', fontSize: '12px', marginTop: '6px' }}>
             Votre activité, simplement.
           </p>
@@ -189,7 +189,7 @@ export default function LoginPage() {
               gap: '6px'
             }}
           >
-            <Zap size={14} /> Essayer PagePilot
+            <Zap size={14} /> Essayer SocialHub
           </button>
           <span style={{ fontSize: '11px', color: '#64748b' }}>
             Créez un accès temporaire et découvrez l’espace.

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:pagepilot:contracts:v1"
+           xmlns:svc="urn:pagepilot:contracts:v1"
+           elementFormDefault="qualified">
+    <xs:simpleType name="Identifier">
+        <xs:restriction base="xs:token">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="128"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:element name="getProfileRequest">
+        <xs:complexType><xs:sequence><xs:element name="tenantId" type="svc:Identifier"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="getProfileResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="tenantId" type="svc:Identifier"/>
+            <xs:element name="displayName" type="xs:token"/>
+            <xs:element name="defaultLanguage" type="xs:language"/>
+            <xs:element name="brandVoice" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="connectPageRequest">
+        <xs:complexType><xs:sequence>
+            <xs:element name="tenantId" type="svc:Identifier"/>
+            <xs:element name="externalPageId" type="svc:Identifier"/>
+            <xs:element name="pageName" type="xs:token"/>
+            <xs:element name="encryptedTokenReference" type="svc:Identifier"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="connectPageResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="connectionId" type="svc:Identifier"/>
+            <xs:element name="status" type="xs:token"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="searchProductsRequest">
+        <xs:complexType><xs:sequence>
+            <xs:element name="tenantId" type="svc:Identifier"/>
+            <xs:element name="category" type="xs:token" minOccurs="0"/>
+            <xs:element name="maxPrice" type="xs:decimal" minOccurs="0"/>
+            <xs:element name="inStockOnly" type="xs:boolean"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="searchProductsResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="product" minOccurs="0" maxOccurs="100">
+                <xs:complexType><xs:sequence>
+                    <xs:element name="productId" type="svc:Identifier"/>
+                    <xs:element name="name" type="xs:token"/>
+                    <xs:element name="category" type="xs:token"/>
+                    <xs:element name="price" type="xs:decimal"/>
+                    <xs:element name="currency" type="xs:string"/>
+                    <xs:element name="stock" type="xs:nonNegativeInteger"/>
+                </xs:sequence></xs:complexType>
+            </xs:element>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="processMessageRequest">
+        <xs:complexType><xs:sequence>
+            <xs:element name="tenantId" type="svc:Identifier"/>
+            <xs:element name="pageId" type="svc:Identifier"/>
+            <xs:element name="externalMessageId" type="svc:Identifier"/>
+            <xs:element name="senderId" type="svc:Identifier"/>
+            <xs:element name="eventType" type="xs:token"/>
+            <xs:element name="body" type="xs:string"/>
+            <xs:element name="occurredAt" type="xs:dateTime"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="processMessageResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="action">
+                <xs:simpleType><xs:restriction base="xs:string">
+                    <xs:enumeration value="draft"/>
+                    <xs:enumeration value="auto_reply"/>
+                    <xs:enumeration value="human_handoff"/>
+                </xs:restriction></xs:simpleType>
+            </xs:element>
+            <xs:element name="replyText" type="xs:string" minOccurs="0"/>
+            <xs:element name="confidence" type="xs:decimal"/>
+            <xs:element name="evidenceProductId" type="svc:Identifier" minOccurs="0" maxOccurs="20"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="generatePostRequest">
+        <xs:complexType><xs:sequence>
+            <xs:element name="tenantId" type="svc:Identifier"/>
+            <xs:element name="objective" type="xs:token"/>
+            <xs:element name="language" type="xs:language"/>
+            <xs:element name="productId" type="svc:Identifier" minOccurs="0" maxOccurs="20"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="generatePostResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="variant" minOccurs="1" maxOccurs="5">
+                <xs:complexType><xs:sequence>
+                    <xs:element name="variantId" type="svc:Identifier"/>
+                    <xs:element name="body" type="xs:string"/>
+                    <xs:element name="evidenceProductId" type="svc:Identifier" minOccurs="0" maxOccurs="20"/>
+                </xs:sequence></xs:complexType>
+            </xs:element>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:complexType name="ServiceRecord">
+        <xs:sequence>
+            <xs:element name="serviceKey" type="svc:Identifier"/>
+            <xs:element name="serviceName" type="xs:token"/>
+            <xs:element name="organizationKey" type="svc:Identifier"/>
+            <xs:element name="wsdlUrl" type="xs:anyURI"/>
+            <xs:element name="endpointUrl" type="xs:anyURI"/>
+            <xs:element name="bindingName" type="xs:token"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:element name="publishServiceRequest">
+        <xs:complexType><xs:sequence><xs:element name="service" type="svc:ServiceRecord"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="publishServiceResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="serviceKey" type="svc:Identifier"/>
+            <xs:element name="published" type="xs:boolean"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="findServiceRequest">
+        <xs:complexType><xs:sequence><xs:element name="nameOrCategory" type="xs:token"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="findServiceResponse">
+        <xs:complexType><xs:sequence><xs:element name="service" type="svc:ServiceRecord" minOccurs="0" maxOccurs="100"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="getServiceDetailRequest">
+        <xs:complexType><xs:sequence><xs:element name="serviceKey" type="svc:Identifier"/></xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="getServiceDetailResponse">
+        <xs:complexType><xs:sequence><xs:element name="service" type="svc:ServiceRecord" minOccurs="0"/></xs:sequence></xs:complexType>
+    </xs:element>
+</xs:schema>

@@ -9,31 +9,47 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     fetchCsrf();
-    const stored = localStorage.getItem('userSession') || sessionStorage.getItem('accessToken');
-    if (stored) {
+    const storedSession = localStorage.getItem('userSession');
+    const storedToken = sessionStorage.getItem('accessToken');
+    if (storedSession) {
       try {
-        const parsed = typeof stored === 'string' && stored.startsWith('{') ? JSON.parse(stored) : { token: stored };
+        const parsed = JSON.parse(storedSession);
         setUser(parsed);
+        // Restaurer le token dans sessionStorage pour le header Authorization
+        const token = parsed.accessToken || parsed.token;
+        if (token && token !== 'authenticated' && !storedToken) {
+          sessionStorage.setItem('accessToken', token);
+        }
       } catch {
-        setUser({ token: stored });
+        setUser(null);
+        localStorage.removeItem('userSession');
       }
+    } else if (storedToken) {
+      setUser({ token: storedToken });
     }
     setLoading(false);
   }, []);
 
   const login = async (creds) => {
     const data = await loginApi(creds);
-    const session = { token: data.accessToken || 'authenticated', ...data };
+    const session = { token: data.accessToken, ...data };
     setUser(session);
     localStorage.setItem('userSession', JSON.stringify(session));
+    if (data.accessToken) {
+      sessionStorage.setItem('accessToken', data.accessToken);
+    }
     return data;
   };
 
   const demoLogin = async () => {
     const data = await demoLoginApi();
-    const session = { token: 'authenticated', ...data };
+    // Utiliser le vrai accessToken JWT (pas un placeholder)
+    const session = { token: data.accessToken, ...data };
     setUser(session);
     localStorage.setItem('userSession', JSON.stringify(session));
+    if (data.accessToken) {
+      sessionStorage.setItem('accessToken', data.accessToken);
+    }
     return data;
   };
 

@@ -40,7 +40,12 @@ export const register = async ({ email, password, name }) => {
 export const demoLogin = async () => {
   const res = await api.post('/auth/demo');
   if (res.data) {
-    localStorage.setItem('userSession', JSON.stringify(res.data));
+    const session = { ...res.data };
+    localStorage.setItem('userSession', JSON.stringify(session));
+    // Stocker aussi le token dans sessionStorage pour le header Authorization
+    if (res.data.accessToken) {
+      sessionStorage.setItem('accessToken', res.data.accessToken);
+    }
   }
   return res.data;
 };

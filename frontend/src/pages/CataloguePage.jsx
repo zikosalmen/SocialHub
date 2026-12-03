@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   importFile, importDatabase, importMongodb, importSupabase, importRest,
-  getCatalogueJson, getCatalogueHistory, previewFile
+  getCatalogueJson, getCatalogueHistory, clearCatalogue, previewFile, getSupabaseConfig, analyzeSupabase
 } from '../api/catalogueApi';
 import {
   Package, Upload, Database, Globe, FileSpreadsheet,
   CheckCircle2, AlertCircle, ChevronRight, RefreshCw,
   Layers, History, Search, Tag, DollarSign, Info,
   Server, Zap, ArrowRight, Eye, XCircle, Loader2,
-  Link2, Table, BarChart3, Clock, TrendingUp,
+  Link2, Table, BarChart3, Clock, TrendingUp, Trash2,
 } from 'lucide-react';
 
 // ─────────────────────────── helpers ────────────────────────────────────────
@@ -26,6 +26,7 @@ function parseXmlProducts(xml) {
       discountedPrice: n.querySelector('discountedPrice')?.textContent || null,
       stock: n.querySelector('stock')?.textContent || '0',
       url: n.querySelector('url')?.textContent || null,
+      imageUrl: n.querySelector('imageUrl')?.textContent || n.querySelector('image')?.textContent || n.querySelector('photo')?.textContent || null,
     }));
   } catch { return []; }
 }
@@ -120,10 +121,11 @@ export default function CataloguePage() {
   const [mongoFields,     setMongoFields]     = useState({ id: '_id', name: 'name', category: 'category', price: 'price', currency: 'currency', stock: 'stock', discountedPrice: '', description: '', url: '' });
 
   // Supabase
-  const [sbUrl,     setSbUrl]     = useState('');
-  const [sbKey,     setSbKey]     = useState('');
-  const [sbTable,   setSbTable]   = useState('');
-  const [sbColumns, setSbColumns] = useState({ id: 'id', name: 'name', category: 'category', price: 'price', currency: 'currency', stock: 'stock', discountedPrice: '', description: '', url: '' });
+  const [sbUrl,       setSbUrl]       = useState('');
+  const [sbKey,       setSbKey]       = useState('');
+  const [sbAnalysis,  setSbAnalysis]  = useState(null);
+  const [sbTable,     setSbTable]     = useState('');
+  const [analyzingSb, setAnalyzingSb] = useState(false);
 
   // SQL Database
   const [dbType,     setDbType]     = useState('POSTGRESQL');
@@ -141,14 +143,20 @@ export default function CataloguePage() {
   const [restPointer, setRestPointer] = useState('/products');
   const [restFields,  setRestFields]  = useState({ id: 'id', name: 'name', category: 'category', price: 'price', currency: 'currency', stock: 'stock', discountedPrice: '', description: '', url: '' });
 
-  useEffect(() => { loadCatalogue(); }, []);
+  useEffect(() => {
+    loadCatalogue();
+    getSupabaseConfig().then(conf => {
+      if (conf?.projectUrl) setSbUrl(conf.projectUrl);
+      if (conf?.apiKey) setSbKey(conf.apiKey);
+    }).catch(() => {});
+  }, []);
 
   const loadCatalogue = async () => {
     setLoading(true);
     try {
       const data = await getCatalogueJson();
       setCatalogue(data);
-      if (data?.xml) setProducts(parseXmlProducts(data.xml));
+      setProducts(data?.xml ? parseXmlProducts(data.xml) : []);
     } catch { /* no catalogue yet */ }
     try {
       const h = await getCatalogueHistory();
@@ -163,16 +171,20 @@ export default function CataloguePage() {
     setPreview(null);
     try {
       const res = await promise;
-      const ok = res?.result?.status === 'SUCCEEDED';
+      const ok = res?.result?.status === 'SUCCEEDED' || res?.status === 'SUCCEEDED';
+      const rows = res?.importedRows ?? res?.result?.importedRows ?? res?.productCount ?? res?.result?.productCount ?? 0;
       setStatus({
         type: ok ? 'success' : 'error',
         message: ok
-          ? `${res.result.importedRows} produits importés : ${res.result.added} ajoutés et ${res.result.updated} mis à jour.`
+          ? `${rows} éléments synchronisés avec succès depuis la base de données ! L'IA utilise désormais ces données pour toutes les réponses et publications.`
           : 'Nous n’avons pas pu importer les produits. Vérifiez les informations et réessayez.',
       });
       if (ok) await loadCatalogue();
-    } catch {
-      setStatus({ type: 'error', message: 'La connexion a échoué. Vérifiez les informations et réessayez.' });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        message: err.response?.data?.error || err.message || 'La connexion a échoué. Vérifiez les informations et réessayez.'
+      });
     }
     setLoading(false);
   };
@@ -189,6 +201,49 @@ export default function CataloguePage() {
     setLoading(false);
   };
 
+  const handleAnalyzeSupabase = async () => {
+    if (!sbUrl || !sbKey || analyzingSb) return;
+    setAnalyzingSb(true);
+    setStatus(null);
+    try {
+      const res = await analyzeSupabase({ projectUrl: sbUrl, apiKey: sbKey });
+      setSbAnalysis(res);
+      const firstValid = res?.tables?.find(t => !t.accessError && t.rowCount > 0) || res?.tables?.[0];
+      if (firstValid) setSbTable(firstValid.name);
+      setStatus({
+        type: 'success',
+        message: res.totalTables > 0
+          ? `Connexion Supabase réussie (${res.latencyMs} ms) — ${res.totalTables} table(s) détectée(s).`
+          : `Connexion Supabase réussie (${res.latencyMs} ms), mais aucune table publique détectée.`,
+      });
+    } catch (err) {
+      setSbAnalysis(null);
+      setStatus({
+        type: 'error',
+        message: err.response?.data?.error || err.message || 'Impossible de joindre Supabase.',
+      });
+    } finally {
+      setAnalyzingSb(false);
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (loading) return;
+    setLoading(true);
+    setStatus(null);
+    try {
+      await clearCatalogue();
+      setProducts([]);
+      setHistory([]);
+      setCatalogue(null);
+      setStatus({ type: 'success', message: 'Tous les produits et tout l’historique ont été supprimés.' });
+    } catch (err) {
+      setStatus({ type: 'error', message: err.response?.data?.error || 'Impossible de vider le catalogue.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // ── Dispatch import ──────────────────────────────────────────────────────
   const handleImport = () => {
     switch (activeSource) {
@@ -202,8 +257,7 @@ export default function CataloguePage() {
         }));
       case 'supabase':
         return handleImportResponse(importSupabase({
-          projectUrl: sbUrl, apiKey: sbKey, tableName: sbTable,
-          columns: cleanMapping(sbColumns),
+          projectUrl: sbUrl, apiKey: sbKey, tableName: sbTable || undefined,
         }));
       case 'database':
         return handleImportResponse(importDatabase({
@@ -226,7 +280,7 @@ export default function CataloguePage() {
       <summary>Ajuster les champs (facultatif)</summary>
       <div className="field-mapper-content">
         <p>Indiquez les intitulés utilisés dans votre fichier pour chaque information.</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))', gap: '8px' }}>
           {Object.entries(FIELD_LABELS).map(([field, label]) => (
             <div key={field} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <label style={{ fontSize: '11px', color: REQUIRED_FIELDS.includes(field) ? '#38bdf8' : '#64748b', fontWeight: 600 }}>
@@ -259,14 +313,14 @@ export default function CataloguePage() {
   );
 
   const card = {
-    background: 'rgba(13,21,38,0.85)', border: '1px solid rgba(255,255,255,0.08)',
-    borderRadius: '16px', padding: '22px',
-    boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
+    background: 'var(--card-bg)', border: '1px solid var(--card-border)',
+    borderRadius: '16px', padding: '24px',
+    boxShadow: 'var(--shadow-card)',
   };
 
   // ════════════════════════════════════════════════════════════════════════
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '28px' }}>
+    <div style={{ width: '100%', padding: 'clamp(14px, 2.5vw, 32px)', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '22px' }}>
 
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
@@ -279,10 +333,10 @@ export default function CataloguePage() {
             <Package size={26} color="#34d399" />
           </div>
           <div>
-            <h1 style={{ fontSize: '22px', fontWeight: 800, color: '#f1f5f9', margin: 0 }}>
+            <h1 style={{ fontSize: '24px', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
               Vos produits
             </h1>
-            <p style={{ color: '#64748b', fontSize: '12px', margin: '3px 0 0' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: '4px 0 0' }}>
               Ajoutez vos produits depuis un fichier ou un espace déjà utilisé.
             </p>
           </div>
@@ -519,7 +573,7 @@ export default function CataloguePage() {
               <FieldRow label="Lien de connexion *" value={mongoUri} onChange={setMongoUri}
                 placeholder="Collez le lien fourni par MongoDB Atlas"
                 hint="Copiez le lien complet depuis les réglages de votre espace." />
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="pp-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <FieldRow label="Nom de l’espace *" value={mongoDb} onChange={setMongoDb} placeholder="Mon espace" />
                 <FieldRow label="Liste des produits *" value={mongoCollection} onChange={setMongoCollection} placeholder="Produits" />
               </div>
@@ -545,39 +599,128 @@ export default function CataloguePage() {
         {activeSource === 'supabase' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{
-              padding: '12px 16px', borderRadius: '10px', display: 'flex', gap: '10px',
-              background: 'rgba(129,140,248,0.06)', border: '1px solid rgba(129,140,248,0.15)',
+              padding: '14px 18px', borderRadius: '12px', display: 'flex', gap: '12px',
+              background: 'linear-gradient(135deg, rgba(129,140,248,0.1), rgba(99,102,241,0.05))',
+              border: '1px solid rgba(129,140,248,0.25)',
             }}>
-              <Info size={15} color="#818cf8" style={{ flexShrink: 0, marginTop: '1px' }} />
-              <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>Connexion à Supabase</strong> — Dans les réglages de votre projet, copiez son lien et sa clé d’accès. PagePilot utilisera ces informations uniquement pour consulter vos produits.
+              <Zap size={18} color="#818cf8" style={{ flexShrink: 0, marginTop: '2px' }} />
+              <div style={{ fontSize: '13px', color: '#94a3b8', lineHeight: 1.6 }}>
+                <strong style={{ color: '#c7d2fe', fontSize: '13px', display: 'block', marginBottom: '2px' }}>
+                  Connexion directe & Analyse de votre base de données Supabase
+                </strong>
+                Ajoutez simplement le lien de votre projet et votre clé secrète d'accès. SocialHub analyse automatiquement la structure de votre base de données et synchronise toutes vos données.
+                <div style={{ marginTop: '4px', color: '#818cf8', fontWeight: 600, fontSize: '12px' }}>
+                  ✨ Toutes les réponses de l'IA (messages Messenger, commentaires et publications automatiques) seront basées sur cette base de données.
+                </div>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
-              <FieldRow label="Lien du projet *" value={sbUrl} onChange={setSbUrl}
-                placeholder="Collez le lien de votre projet Supabase"
-                hint="Vous le trouverez dans les réglages de votre projet." />
-              <FieldRow label="Clé d’accès *" value={sbKey} onChange={setSbKey}
-                type="password" placeholder="Collez votre clé d’accès"
-                hint="Gardez cette clé confidentielle." />
-              <FieldRow label="Liste des produits *" value={sbTable} onChange={setSbTable}
-                placeholder="Produits" hint="Indiquez le nom de la liste qui contient vos produits." />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '14px' }}>
+              <FieldRow
+                label="Lien du projet Supabase (URL) *"
+                value={sbUrl}
+                onChange={setSbUrl}
+                placeholder="https://votre-projet.supabase.co"
+                hint="Disponible dans les réglages (API Settings) de votre projet Supabase."
+              />
+              <FieldRow
+                label="Clé secrète d’accès (Secret API Key) *"
+                value={sbKey}
+                onChange={setSbKey}
+                type="password"
+                placeholder="sb_secret_... ou eyJhbGciOi..."
+                hint="Gardez cette clé confidentielle. Utilisée pour lire les données du catalogue."
+              />
             </div>
 
-            <FieldMapper mapping={sbColumns} setMapping={setSbColumns} />
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={handleAnalyzeSupabase}
+                disabled={analyzingSb || loading || !sbUrl || !sbKey}
+                style={{
+                  padding: '13px 18px',
+                  borderRadius: '11px',
+                  border: '1px solid rgba(129,140,248,0.35)',
+                  background: sbUrl && sbKey && !analyzingSb ? 'rgba(99,102,241,0.14)' : 'rgba(255,255,255,0.04)',
+                  color: '#c7d2fe',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: sbUrl && sbKey && !analyzingSb ? 'pointer' : 'not-allowed',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                }}
+              >
+                {analyzingSb ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Table size={15} />}
+                {analyzingSb ? 'Test en cours…' : 'Tester & Analyser'}
+              </button>
 
-            <button onClick={handleImport} disabled={loading || !sbUrl || !sbKey || !sbTable}
-              style={{
-                padding: '12px 24px', borderRadius: '10px', border: 'none',
-                background: sbUrl && sbKey && sbTable && !loading ? 'linear-gradient(135deg, #818cf8, #6366f1)' : 'rgba(255,255,255,0.05)',
-                color: '#fff', fontSize: '13px', fontWeight: 700, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                boxShadow: sbUrl && !loading ? '0 4px 20px rgba(129,140,248,0.3)' : 'none',
+              <button
+                onClick={handleImport}
+                disabled={loading || analyzingSb || !sbUrl || !sbKey}
+                style={{
+                  flex: 1,
+                  padding: '13px 26px',
+                  borderRadius: '11px',
+                  border: 'none',
+                  background: sbUrl && sbKey && !loading
+                    ? 'linear-gradient(135deg, #6366f1, #4f46e5)'
+                    : 'rgba(255,255,255,0.05)',
+                  color: '#fff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: sbUrl && sbKey && !loading ? 'pointer' : 'not-allowed',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '9px',
+                  boxShadow: sbUrl && sbKey && !loading ? '0 4px 20px rgba(99,102,241,0.35)' : 'none',
+                  transition: 'all 0.18s ease',
+                }}
+              >
+                {loading ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Zap size={16} />}
+                {loading ? 'Analyse et synchronisation en cours…' : 'Analyser et synchroniser la base de données'}
+              </button>
+            </div>
+
+            {sbAnalysis && sbAnalysis.tables?.length > 0 && (
+              <div style={{
+                padding: '12px 14px',
+                borderRadius: '10px',
+                background: 'rgba(16,185,129,0.07)',
+                border: '1px solid rgba(16,185,129,0.25)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
               }}>
-              {loading ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Zap size={15} />}
-              {loading ? 'Connexion en cours…' : 'Importer mes produits'}
-            </button>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#34d399' }}>
+                  Tables détectées sur Supabase ({sbAnalysis.tables.length}) :
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {sbAnalysis.tables.map(t => (
+                    <button
+                      key={t.name}
+                      type="button"
+                      onClick={() => setSbTable(t.name)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        border: sbTable === t.name ? '1px solid #818cf8' : '1px solid rgba(255,255,255,0.1)',
+                        background: sbTable === t.name ? 'rgba(99,102,241,0.22)' : 'rgba(255,255,255,0.03)',
+                        color: t.accessError ? '#fb7185' : '#e2e8f0',
+                      }}
+                    >
+                      {t.name} ({t.accessError ? 'Accès bloqué' : `${t.rowCount} lignes`})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -590,7 +733,7 @@ export default function CataloguePage() {
             }}>
               <Info size={15} color="#38bdf8" style={{ flexShrink: 0, marginTop: '1px' }} />
               <div style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.6 }}>
-                <strong style={{ color: '#94a3b8' }}>Relier une base existante</strong> — Demandez à votre administrateur de vous fournir les informations de connexion. PagePilot consultera uniquement la liste de vos produits.
+                <strong style={{ color: '#94a3b8' }}>Relier une base existante</strong> — Demandez à votre administrateur de vous fournir les informations de connexion. SocialHub consultera uniquement la liste de vos produits.
               </div>
             </div>
 
@@ -614,15 +757,15 @@ export default function CataloguePage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
+            <div className="pp-grid-2col" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
               <FieldRow label="Adresse du serveur *" value={dbHost} onChange={setDbHost} placeholder="Adresse fournie par l’administrateur" />
               <FieldRow label="Numéro de connexion *" value={dbPort} onChange={setDbPort} placeholder={dbType === 'POSTGRESQL' ? '5432' : '3306'} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="pp-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <FieldRow label="Nom de la base *" value={dbName} onChange={setDbName} placeholder="Nom fourni par l’administrateur" />
               <FieldRow label="Liste des produits *" value={dbTable} onChange={setDbTable} placeholder="Produits" />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="pp-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <FieldRow label="Utilisateur *" value={dbUser} onChange={setDbUser} placeholder="pagepilot_ro" />
               <FieldRow label="Mot de passe *" value={dbPass} onChange={setDbPass} type="password" placeholder="••••••••" />
             </div>
@@ -658,7 +801,7 @@ export default function CataloguePage() {
 
             <FieldRow label="Adresse du service *" value={restUrl} onChange={setRestUrl}
               placeholder="Collez l’adresse fournie par votre service" />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="pp-grid-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <FieldRow label="Emplacement des produits *" value={restPointer} onChange={setRestPointer}
                 placeholder="Indiqué par votre service" hint="Demandez cette information à la personne qui gère le service." />
               <FieldRow label="Code d’accès (facultatif)" value={restToken} onChange={setRestToken}
@@ -686,25 +829,42 @@ export default function CataloguePage() {
       </div>
 
       {/* ── View Tabs ── */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.07)', paddingBottom: '0' }}>
-        {[
-          { id: 'products', label: `Produits (${products.length})`, icon: Package },
-          { id: 'history',  label: `Historique (${history.length})`, icon: History },
-        ].map(tab => {
-          const Icon = tab.icon;
-          const active = activeView === tab.id;
-          return (
-            <button key={tab.id} onClick={() => setActiveView(tab.id)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '7px', padding: '10px 16px',
-                background: 'none', border: 'none', borderBottom: active ? '2px solid #38bdf8' : '2px solid transparent',
-                color: active ? '#38bdf8' : '#64748b', fontSize: '13px', fontWeight: 600,
-                cursor: 'pointer', transition: 'all 0.15s ease', marginBottom: '-1px',
-              }}>
-              <Icon size={15} /> {tab.label}
-            </button>
-          );
-        })}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.07)', paddingBottom: '0' }}>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          {[
+            { id: 'products', label: `Produits (${products.length})`, icon: Package },
+            { id: 'history',  label: `Historique (${history.length})`, icon: History },
+          ].map(tab => {
+            const Icon = tab.icon;
+            const active = activeView === tab.id;
+            return (
+              <button key={tab.id} onClick={() => setActiveView(tab.id)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '7px', padding: '10px 16px',
+                  background: 'none', border: 'none', borderBottom: active ? '2px solid #38bdf8' : '2px solid transparent',
+                  color: active ? '#38bdf8' : '#64748b', fontSize: '13px', fontWeight: 600,
+                  cursor: 'pointer', transition: 'all 0.15s ease', marginBottom: '-1px',
+                }}>
+                <Icon size={15} /> {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        {(products.length > 0 || history.length > 0) && (
+          <button
+            type="button"
+            onClick={handleClearAll}
+            disabled={loading}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 12px',
+              borderRadius: '8px', border: '1px solid rgba(244,63,94,0.35)',
+              background: 'rgba(244,63,94,0.1)', color: '#fb7185',
+              fontSize: '12px', fontWeight: 600, cursor: 'pointer', marginBottom: '6px',
+            }}
+          >
+            <Trash2 size={13} /> Tout supprimer
+          </button>
+        )}
       </div>
 
       {/* ── Products Grid ── */}
@@ -738,7 +898,7 @@ export default function CataloguePage() {
               </div>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '16px' }}>
               {filtered.map(p => (
                 <div key={p.id} style={{
                   background: '#080e1c', border: '1px solid rgba(255,255,255,0.07)',
@@ -761,7 +921,15 @@ export default function CataloguePage() {
                     }}>{p.category}</span>
                   </div>
 
-                  {/* Name & desc */}
+                  {/* Image + Name & desc */}
+                  {p.imageUrl && (
+                    <img
+                      src={p.imageUrl}
+                      alt={p.name}
+                      style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: '9px' }}
+                      onError={e => { e.currentTarget.style.display = 'none'; }}
+                    />
+                  )}
                   <div>
                     <div style={{ color: '#f1f5f9', fontWeight: 700, fontSize: '14px', lineHeight: 1.3 }}>{p.name}</div>
                     {p.description && (
@@ -812,8 +980,14 @@ export default function CataloguePage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
               {history.map((h, i) => {
                 const ok = h.status === 'SUCCEEDED';
+                const source = h.source_type || h.sourceType;
+                const rowsCount = h.imported_rows ?? h.importedRows ?? 0;
+                const importedAt = h.created_at || h.importedAt;
+                const added = h.added_count ?? h.added ?? 0;
+                const updated = h.updated_count ?? h.updated ?? 0;
+                const removed = h.removed_count ?? h.removed ?? 0;
                 return (
-                  <div key={h.importId} style={{
+                  <div key={h.id || h.importId || i} style={{
                     padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '14px',
                     borderBottom: i < history.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
                   }}>
@@ -825,12 +999,11 @@ export default function CataloguePage() {
                         <span style={{ color: ok ? '#34d399' : '#fb7185', fontWeight: 700, fontSize: '13px' }}>
                           {ok ? 'Terminé' : 'À vérifier'}
                         </span>
-                        <Badge color="#94a3b8" bg="rgba(255,255,255,0.05)">{({ FILE: 'Fichier', MONGODB: 'MongoDB', SUPABASE: 'Supabase', DATABASE: 'Base de données', REST: 'Autre service' })[h.sourceType] || 'Import'}</Badge>
-                        {ok && <Badge color="#34d399" bg="rgba(52,211,153,0.08)">{h.importedRows} produits</Badge>}
+                        <Badge color="#94a3b8" bg="rgba(255,255,255,0.05)">{({ FILE: 'Fichier', CSV: 'CSV', EXCEL: 'Excel', XML: 'XML', MONGODB: 'MongoDB', SUPABASE: 'Supabase', SQL_DATABASE: 'Base SQL', DATABASE: 'Base de données', REST: 'Autre service' })[source] || source || 'Import'}</Badge>
+                        {ok && <Badge color="#34d399" bg="rgba(52,211,153,0.08)">{rowsCount} éléments</Badge>}
                       </div>
-                      <div style={{ color: '#334155', fontSize: '11px', marginTop: '3px' }}>
-                        {new Date(h.importedAt).toLocaleString('fr-FR')} —
-                        {h.added} ajoutés · {h.updated} mis à jour · {h.removed} retirés
+                      <div style={{ color: '#64748b', fontSize: '11px', marginTop: '3px' }}>
+                        {importedAt ? new Date(importedAt).toLocaleString('fr-FR') : ''} — {added} ajoutés · {updated} mis à jour · {removed} retirés
                       </div>
                     </div>
                   </div>

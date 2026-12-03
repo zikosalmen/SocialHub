@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   AlertCircle, CheckCircle2, ExternalLink, Eye, EyeOff,
-  KeyRound, Play, Save, Sparkles,
+  KeyRound, Play, Sparkles, Zap,
 } from 'lucide-react';
 import { keysApi } from '../api/keysApi';
 import ModernSelect from '../components/ModernSelect';
@@ -14,6 +14,9 @@ import metaStep6Img from '../assets/meta-step6-page-id.jpg';
 import geminiStep1Img from '../assets/gemini-step1-home.png';
 import geminiStep2Img from '../assets/gemini-step2-get-api-key.jpg';
 import geminiStep3Img from '../assets/gemini-step3-create-key.jpg';
+import groqStep1Img from '../assets/groq-step1-console.jpg';
+import groqStep2Img from '../assets/groq-step2-api-keys.jpg';
+import groqStep3Img from '../assets/groq-step3-create-key.jpg';
 
 const Facebook = ({ size = 18, color = 'currentColor' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -22,64 +25,84 @@ const Facebook = ({ size = 18, color = 'currentColor' }) => (
 );
 
 const GOOGLE_SETUP_URL = 'https://aistudio.google.com/app/apikey';
+const GROQ_SETUP_URL = 'https://console.groq.com/keys';
 const FACEBOOK_SETUP_URL = 'https://developers.facebook.com/tools/explorer/';
 
 function fallbackModels(provider) {
+  if (provider === 'groq') {
+    return [
+      { value: 'llama-3.3-70b-versatile', label: 'Réponse rapide et naturelle (Recommandé)' },
+      { value: 'llama-3.1-8b-instant', label: 'Réponse très courte' },
+      { value: 'mixtral-8x7b-32768', label: 'Réponse détaillée' },
+    ];
+  }
   if (provider === 'gemini') {
     return [
-      { value: 'gemini-1.5-flash' },
-      { value: 'gemini-1.5-pro' },
+      { value: 'gemini-1.5-flash', label: 'Réponse rapide (Recommandé)' },
+      { value: 'gemini-1.5-pro', label: 'Réponse plus détaillée' },
+      { value: 'gemini-2.0-flash', label: 'Nouvelle génération' },
     ];
   }
   if (provider === 'openai') {
     return [
-      { value: 'gpt-4o-mini' },
-      { value: 'gpt-4o' },
+      { value: 'gpt-4o-mini', label: 'Réponse rapide' },
+      { value: 'gpt-4o', label: 'Réponse plus détaillée' },
     ];
   }
-  return [{ value: 'demo-model' }];
+  return [{ value: 'demo-model', label: 'Mode d’essai' }];
 }
 
 function suggestedModel(models) {
-  return models.find(model => /flash|mini/i.test(model.value)) || models[0];
+  return models.find(model => /flash|mini|versatile|instant/i.test(model.value)) || models[0];
 }
 
 function modelChoices(models) {
-  const quick = suggestedModel(models);
-  const detailed = models.find(model => model !== quick && /pro|gpt-4o/i.test(model.value))
-    || models.find(model => model !== quick);
-  const choices = [];
-  if (quick) choices.push({ value: quick.value, label: 'Réponse rapide' });
-  if (detailed) choices.push({ value: detailed.value, label: 'Réponse plus détaillée' });
-  return choices;
+  if (!models || models.length === 0) return [];
+  return models.map(m => ({
+    value: m.value,
+    label: m.label || m.name || m.value,
+  }));
 }
 
 const FACEBOOK_GUIDE = {
   id: 'facebook',
   title: 'Guide Facebook',
-  intro: 'Suivez les étapes pour relier votre Page à PagePilot.',
+  intro: 'Suivez les étapes pour relier votre Page à SocialHub.',
   openLabel: 'Ouvrir Facebook',
   href: FACEBOOK_SETUP_URL,
   steps: [
-    { title: 'Ouvrez votre espace Facebook', text: 'Connectez-vous avec le compte qui administre votre Page Facebook.', image: metaStep1Img, alt: 'Page d’accueil Facebook for Developers' },
-    { title: 'Préparez votre espace', text: 'Ouvrez la gestion de vos applications et créez un espace pour votre entreprise si nécessaire.', image: metaStep2Img, alt: 'Création d’une application Facebook' },
-    { title: 'Accédez aux outils', text: 'Dans le menu, ouvrez l’outil qui permet de choisir votre Page Facebook.', image: metaStep3Img, alt: 'Menu des outils Facebook' },
-    { title: 'Choisissez votre Page', text: 'Sélectionnez la Page à relier et accordez les autorisations demandées.', image: metaStep4Img, alt: 'Choix d’une Page Facebook' },
-    { title: 'Copiez le code d’accès', text: 'Créez le code demandé par Facebook, copiez-le, puis collez-le dans le champ « Code d’accès Facebook » de PagePilot.', image: metaStep5Img, alt: 'Création d’un code d’accès Facebook' },
-    { title: 'Ajoutez le code de la Page', text: 'Si Facebook vous le demande, copiez le code de votre Page et ajoutez-le dans les détails facultatifs de PagePilot.', image: metaStep6Img, alt: 'Où trouver le code d’une Page Facebook' },
+    { title: 'Ouvrez votre espace Facebook', text: 'Connectez-vous avec le compte qui administre votre Page Facebook.', image: metaStep1Img, alt: 'Page d’accueil Facebook' },
+    { title: 'Préparez votre espace', text: 'Ouvrez la gestion de vos applications et créez un espace pour votre entreprise si nécessaire.', image: metaStep2Img, alt: 'Création d’application' },
+    { title: 'Accédez aux outils', text: 'Dans le menu, ouvrez l’outil qui permet de choisir votre Page Facebook.', image: metaStep3Img, alt: 'Menu des outils' },
+    { title: 'Choisissez votre Page', text: 'Sélectionnez la Page à relier et accordez les autorisations demandées.', image: metaStep4Img, alt: 'Choix d’une Page' },
+    { title: 'Copiez le code d’accès', text: 'Créez le code demandé par Facebook, copiez-le, puis collez-le dans le champ « Code d’accès Facebook » de SocialHub.', image: metaStep5Img, alt: 'Création d’un code d’accès' },
+    { title: 'Ajoutez le numéro de la Page', text: 'Si Facebook vous le demande, copiez le numéro de votre Page et ajoutez-le dans les détails facultatifs de SocialHub.', image: metaStep6Img, alt: 'Numéro de Page' },
   ],
 };
 
 const GEMINI_GUIDE = {
   id: 'gemini',
   title: 'Guide Google Gemini',
-  intro: 'Créez une clé Google et ajoutez-la à PagePilot.',
+  intro: 'Créez une clé Google gratuite et ajoutez-la à SocialHub.',
   openLabel: 'Ouvrir Google AI Studio',
   href: GOOGLE_SETUP_URL,
   steps: [
-    { title: 'Ouvrez Google AI Studio', text: 'Connectez-vous avec le compte Google que vous souhaitez utiliser.', image: geminiStep1Img, alt: 'Page d’accueil Google AI Studio' },
-    { title: 'Accédez à vos clés', text: 'Ouvrez la rubrique qui permet de créer et gérer vos clés.', image: geminiStep2Img, alt: 'Rubrique des clés dans Google AI Studio' },
-    { title: 'Créez votre clé', text: 'Créez une clé, copiez-la et collez-la dans le champ « Clé d’accès Google » de PagePilot.', image: geminiStep3Img, alt: 'Création d’une clé Google Gemini' },
+    { title: 'Ouvrez Google AI Studio', text: 'Connectez-vous avec le compte Google que vous souhaitez utiliser.', image: geminiStep1Img, alt: 'Accueil Google' },
+    { title: 'Accédez à vos clés', text: 'Ouvrez la rubrique qui permet de créer et gérer vos clés.', image: geminiStep2Img, alt: 'Rubrique des clés' },
+    { title: 'Créez votre clé', text: 'Créez une clé, copiez-la et collez-la dans le champ « Clé d’accès Google » de SocialHub.', image: geminiStep3Img, alt: 'Création de clé' },
+  ],
+};
+
+const GROQ_GUIDE = {
+  id: 'groq',
+  title: 'Guide Groq',
+  intro: 'Obtenez votre accès Groq gratuit pour des réponses instantanées.',
+  openLabel: 'Ouvrir Groq Console',
+  href: GROQ_SETUP_URL,
+  steps: [
+    { title: 'Ouvrez Groq', text: 'Rendez-vous sur console.groq.com et connectez-vous simplement avec votre compte Google ou GitHub.', image: groqStep1Img, alt: 'Accueil Groq' },
+    { title: 'Accédez aux clés', text: 'Dans le menu de gauche, cliquez sur « API Keys ».', image: groqStep2Img, alt: 'Menu des clés' },
+    { title: 'Créez et copiez votre clé', text: 'Cliquez sur « Create API Key », copiez la clé affichée et collez-la dans SocialHub.', image: groqStep3Img, alt: 'Copie de la clé' },
   ],
 };
 
@@ -90,7 +113,9 @@ function SetupGuide({ guide }) {
   return (
     <details className={`setup-guide setup-guide-${guide.id}`}>
       <summary>
-        <span className="setup-guide-icon">{guide.id === 'facebook' ? <Facebook size={18} /> : <Sparkles size={18} />}</span>
+        <span className="setup-guide-icon">
+          {guide.id === 'facebook' ? <Facebook size={18} /> : guide.id === 'groq' ? <Zap size={18} /> : <Sparkles size={18} />}
+        </span>
         <span className="setup-guide-summary-copy">
           <strong>{guide.title}</strong>
           <small>{guide.intro}</small>
@@ -145,12 +170,17 @@ export default function ApiKeysPage() {
     aiProvider: 'gemini',
     aiModel: 'gemini-1.5-flash',
     aiKeyConfigured: false,
-    aiKeyMasked: '',
+    aiApiKeyMasked: '',
+    geminiKeyConfigured: false,
+    geminiApiKeyMasked: '',
+    groqKeyConfigured: false,
+    groqApiKeyMasked: '',
     metaTokenConfigured: false,
     metaTokenMasked: '',
     metaPageId: '',
     metaPageName: '',
   });
+
   const [aiProvider, setAiProvider] = useState('gemini');
   const [aiModel, setAiModel] = useState('gemini-1.5-flash');
   const [aiKey, setAiKey] = useState('');
@@ -162,7 +192,6 @@ export default function ApiKeysPage() {
   const [availableModels, setAvailableModels] = useState(fallbackModels('gemini'));
   const [modelsLoading, setModelsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
   const [testingFacebook, setTestingFacebook] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
@@ -175,7 +204,7 @@ export default function ApiKeysPage() {
       const data = await keysApi.getConfig();
       setConfig(data);
       setAiProvider(data.aiProvider || 'gemini');
-      setAiModel(data.aiModel || 'gemini-1.5-flash');
+      setAiModel(data.aiModel || (data.aiProvider === 'groq' ? 'llama-3.3-70b-versatile' : 'gemini-1.5-flash'));
       setFacebookPageCode(data.metaPageId || '');
       setFacebookPageName(data.metaPageName || '');
     } catch {
@@ -203,17 +232,17 @@ export default function ApiKeysPage() {
         const key = aiKey.trim();
         const data = await keysApi.fetchModels(aiProvider, key || undefined);
         if (cancelled) return;
-        const models = (data.models || []).map(model => ({ value: model.id }));
+        const models = (data.models || []).map(m => ({ value: m.id, label: m.name }));
         const choices = models.length ? models : fallbackModels(aiProvider);
         setAvailableModels(choices);
-        setAiModel(current => choices.some(model => model.value === current)
+        setAiModel(current => choices.some(m => m.value === current)
           ? current
           : (suggestedModel(choices)?.value || choices[0]?.value));
       } catch {
         if (!cancelled) {
           const choices = fallbackModels(aiProvider);
           setAvailableModels(choices);
-          setAiModel(current => choices.some(model => model.value === current)
+          setAiModel(current => choices.some(m => m.value === current)
             ? current
             : (suggestedModel(choices)?.value || choices[0]?.value));
         }
@@ -228,28 +257,47 @@ export default function ApiKeysPage() {
     };
   }, [aiProvider, aiKey]);
 
-  const handleSave = async () => {
-    setSaving(true);
-    setSaveStatus(null);
+  // Enregistrement automatique instantané lors du choix de l'assistant
+  const handleSelectProvider = async (value) => {
+    setAiProvider(value);
+    const newModel =
+      value === 'groq' ? 'llama-3.3-70b-versatile' :
+      value === 'openai' ? 'gpt-4o-mini' :
+      value === 'demo' ? 'demo-model' :
+      'gemini-1.5-flash';
+    setAiModel(newModel);
+    setAiTestResult(null);
+
     try {
-      const values = {
-        aiProvider,
-        aiModel,
+      await keysApi.updateConfig({ aiProvider: value, aiModel: newModel });
+      await loadConfig();
+    } catch (err) {
+      console.warn('Auto-save provider failed:', err);
+    }
+  };
+
+  // Enregistrement automatique instantané lors du choix du style/modèle
+  const handleSelectModel = async (value) => {
+    setAiModel(value);
+    try {
+      await keysApi.updateConfig({ aiProvider, aiModel: value });
+      await loadConfig();
+    } catch (err) {
+      console.warn('Auto-save model failed:', err);
+    }
+  };
+
+  // Enregistrement automatique lors de la modification des détails de la Page Facebook
+  const handleSavePageDetails = async () => {
+    if (!facebookPageCode && !facebookPageName) return;
+    try {
+      await keysApi.updateConfig({
         metaPageId: facebookPageCode,
         metaPageName: facebookPageName,
-      };
-      if (aiKey.trim()) values.aiApiKey = aiKey.trim();
-      if (facebookCode.trim()) values.metaAccessToken = facebookCode.trim();
-
-      await keysApi.updateConfig(values);
-      setAiKey('');
-      setFacebookCode('');
+      });
       await loadConfig();
-      setSaveStatus({ type: 'success', message: 'Vos réglages ont été enregistrés.' });
-    } catch {
-      setSaveStatus({ type: 'error', message: 'L’enregistrement a échoué. Vérifiez les informations et réessayez.' });
-    } finally {
-      setSaving(false);
+    } catch (err) {
+      console.warn('Auto-save page details failed:', err);
     }
   };
 
@@ -259,17 +307,37 @@ export default function ApiKeysPage() {
     try {
       const result = await keysApi.testAi({
         provider: aiProvider,
-        apiKey: aiKey,
+        apiKey: aiKey.trim(),
         model: aiModel,
       });
       setAiTestResult({
         success: Boolean(result.success),
-        message: result.success
-          ? 'La connexion fonctionne.'
-          : 'Connexion impossible. Vérifiez la clé puis réessayez.',
+        message: result.message || (result.success
+          ? 'La connexion fonctionne parfaitement et votre clé a été enregistrée.'
+          : 'Connexion impossible. Vérifiez votre clé puis réessayez.'),
       });
-    } catch {
-      setAiTestResult({ success: false, message: 'Connexion impossible. Vérifiez la clé puis réessayez.' });
+
+      if (result.success) {
+        setAiKey('');
+        await loadConfig();
+        // Rafraîchir immédiatement les modèles disponibles en direct depuis la clé API
+        try {
+          const fresh = await keysApi.fetchModels(aiProvider);
+          if (fresh?.models?.length > 0) {
+            const loaded = fresh.models.map(m => ({ value: m.id, label: m.name }));
+            setAvailableModels(loaded);
+            if (!loaded.some(m => m.value === aiModel)) {
+              setAiModel(loaded[0].value);
+            }
+          }
+        } catch {}
+      }
+    } catch (err) {
+      const errorMsg = err.response?.data?.message || err.message;
+      setAiTestResult({
+        success: false,
+        message: errorMsg ? `Connexion impossible : ${errorMsg}` : 'Connexion impossible. Vérifiez votre clé puis réessayez.'
+      });
     } finally {
       setTestingAi(false);
     }
@@ -284,16 +352,20 @@ export default function ApiKeysPage() {
         pageId: facebookPageCode,
       });
       const success = Boolean(result.success);
+      if (success) {
+        setFacebookCode('');
+        if (result.pageId) setFacebookPageCode(result.pageId);
+        if (result.pageName) setFacebookPageName(result.pageName);
+        await loadConfig();
+      }
       setFacebookTestResult({
         success,
-        message: success
-          ? `La page ${result.pageName || facebookPageName || 'Facebook'} est prête.`
-          : 'Connexion impossible. Vérifiez le code d’accès puis réessayez.',
+        message: result.message || (success
+          ? `La page « ${result.pageName || facebookPageName || 'Facebook'} » est prête et enregistrée avec succès.`
+          : 'Connexion impossible. Vérifiez le code d’accès puis réessayez.'),
         suggestedPageId: result.pageId || result.suggestedPageId,
         suggestedPageName: result.pageName || result.suggestedPageName,
       });
-      if (success && result.pageId) setFacebookPageCode(result.pageId);
-      if (success && result.pageName) setFacebookPageName(result.pageName);
     } catch {
       setFacebookTestResult({ success: false, message: 'Connexion impossible. Vérifiez le code d’accès puis réessayez.' });
     } finally {
@@ -302,7 +374,35 @@ export default function ApiKeysPage() {
   };
 
   const currentModels = availableModels.length ? availableModels : fallbackModels(aiProvider);
-  const aiProviderLabel = aiProvider === 'openai' ? 'ChatGPT' : aiProvider === 'demo' ? 'Mode d’essai' : 'Google Gemini';
+
+  const isCurrentProviderConfigured = () => {
+    if (aiProvider === 'demo') return true;
+    if (aiKey.trim()) return true;
+    if (aiProvider === 'groq') return Boolean(config.groqKeyConfigured);
+    if (aiProvider === 'gemini') return Boolean(config.geminiKeyConfigured);
+    return Boolean(config.aiKeyConfigured);
+  };
+
+  const getCurrentKeyMasked = () => {
+    if (aiProvider === 'groq') return config.groqApiKeyMasked || config.aiApiKeyMasked;
+    if (aiProvider === 'gemini') return config.geminiApiKeyMasked || config.aiApiKeyMasked;
+    return config.aiApiKeyMasked;
+  };
+
+  const aiProviderLabel =
+    aiProvider === 'groq' ? 'Groq' :
+    aiProvider === 'openai' ? 'ChatGPT' :
+    aiProvider === 'demo' ? 'Mode d’essai' :
+    'Google Gemini';
+
+  const setupUrl =
+    aiProvider === 'groq' ? GROQ_SETUP_URL :
+    aiProvider === 'openai' ? 'https://platform.openai.com/api-keys' :
+    GOOGLE_SETUP_URL;
+
+  const keyPlaceholder = isCurrentProviderConfigured() && getCurrentKeyMasked()
+    ? `Clé enregistrée (${getCurrentKeyMasked()}) — collez pour remplacer`
+    : 'Collez votre clé ici';
 
   return (
     <div className="connections-page">
@@ -310,7 +410,7 @@ export default function ApiKeysPage() {
         <div className="connections-heading-icon"><KeyRound size={22} /></div>
         <div>
           <h1>Connexions</h1>
-          <p>Reliez PagePilot à vos outils pour préparer des réponses et des publications.</p>
+          <p>Reliez SocialHub à vos outils pour préparer vos réponses et vos publications en toute simplicité.</p>
         </div>
       </header>
 
@@ -321,15 +421,18 @@ export default function ApiKeysPage() {
         </div>
       )}
 
+      {/* SECTION 1: ASSISTANT DE RÉDACTION */}
       <section className="connection-card">
         <div className="connection-card-heading">
-          <span className="connection-service-icon assistant"><Sparkles size={19} /></span>
+          <span className="connection-service-icon assistant">
+            {aiProvider === 'groq' ? <Zap size={19} /> : <Sparkles size={19} />}
+          </span>
           <div>
             <h2>Assistant de rédaction</h2>
-            <p>{config.aiKeyConfigured ? `${aiProviderLabel} est relié.` : 'Choisissez un service pour préparer vos textes.'}</p>
+            <p>{isCurrentProviderConfigured() ? `${aiProviderLabel} est prêt.` : 'Choisissez un service pour rédiger vos messages et publications.'}</p>
           </div>
-          <span className={`connection-state ${config.aiKeyConfigured || aiProvider === 'demo' ? 'connected' : 'needs-setup'}`}>
-            {config.aiKeyConfigured || aiProvider === 'demo' ? 'Prêt' : 'À relier'}
+          <span className={`connection-state ${isCurrentProviderConfigured() ? 'connected' : 'needs-setup'}`}>
+            {isCurrentProviderConfigured() ? 'Prêt' : 'À relier'}
           </span>
         </div>
 
@@ -338,14 +441,12 @@ export default function ApiKeysPage() {
             <label>Service de rédaction</label>
             <ModernSelect
               value={aiProvider}
-              onChange={value => {
-                setAiProvider(value);
-                setAiModel(value === 'openai' ? 'gpt-4o-mini' : value === 'demo' ? 'demo-model' : 'gemini-1.5-flash');
-              }}
+              onChange={handleSelectProvider}
               options={[
                 { value: 'gemini', label: 'Google Gemini' },
+                { value: 'groq', label: 'Groq' },
                 { value: 'openai', label: 'ChatGPT' },
-                { value: 'demo', label: 'Mode d’essai' },
+                { value: 'demo', label: 'Mode d’essai (sans clé)' },
               ]}
               width="100%"
               ariaLabel="Service de rédaction"
@@ -360,7 +461,7 @@ export default function ApiKeysPage() {
               </div>
               <ModernSelect
                 value={aiModel}
-                onChange={setAiModel}
+                onChange={handleSelectModel}
                 options={modelChoices(currentModels)}
                 width="100%"
                 ariaLabel="Style de réponse"
@@ -371,8 +472,10 @@ export default function ApiKeysPage() {
           {aiProvider !== 'demo' && (
             <div className="connection-field full-width">
               <div className="field-title-row">
-                <label htmlFor="writing-key">Clé d’accès {aiProvider === 'gemini' ? 'Google' : 'ChatGPT'}</label>
-                <a className="setup-link" href={aiProvider === 'gemini' ? GOOGLE_SETUP_URL : 'https://platform.openai.com/api-keys'} target="_blank" rel="noreferrer">
+                <label htmlFor="writing-key">
+                  Clé d’accès {aiProvider === 'groq' ? 'Groq' : aiProvider === 'gemini' ? 'Google' : 'ChatGPT'}
+                </label>
+                <a className="setup-link" href={setupUrl} target="_blank" rel="noreferrer">
                   Où la trouver ? <ExternalLink size={13} />
                 </a>
               </div>
@@ -382,14 +485,16 @@ export default function ApiKeysPage() {
                   type={showAiKey ? 'text' : 'password'}
                   value={aiKey}
                   onChange={event => setAiKey(event.target.value)}
-                  placeholder={config.aiKeyConfigured ? `Clé enregistrée (${config.aiKeyMasked}) — collez une nouvelle clé pour la remplacer` : 'Collez votre clé ici'}
+                  placeholder={keyPlaceholder}
                   autoComplete="off"
                 />
                 <button type="button" className="reveal-button" aria-label={showAiKey ? 'Masquer la clé' : 'Afficher la clé'} onClick={() => setShowAiKey(value => !value)}>
                   {showAiKey ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
-              <span className="field-hint">Votre clé reste privée et ne sera jamais affichée en entier.</span>
+              <span className="field-hint">
+                🔒 Votre clé reste strictement confidentielle et sécurisée.
+              </span>
             </div>
           )}
         </div>
@@ -404,19 +509,22 @@ export default function ApiKeysPage() {
         <div className="connection-card-actions">
           {aiProvider !== 'demo' && (
             <button className="secondary-action" type="button" onClick={handleTestAi} disabled={testingAi || loading}>
-              <Play size={15} /> {testingAi ? 'Vérification…' : 'Vérifier la connexion'}
+              <Play size={15} /> {testingAi ? 'Vérification en cours…' : 'Vérifier la connexion'}
             </button>
           )}
-          <span className="field-hint">{loading ? 'Chargement…' : config.aiKeyConfigured ? `Clé enregistrée : ${config.aiKeyMasked}` : 'Vos réglages seront enregistrés en bas de page.'}</span>
+          <span className="field-hint">
+            {loading ? 'Chargement…' : (isCurrentProviderConfigured() && getCurrentKeyMasked()) ? `Clé enregistrée (${getCurrentKeyMasked()})` : 'Votre clé est enregistrée automatiquement dès vérification.'}
+          </span>
         </div>
       </section>
 
+      {/* SECTION 2: PAGE FACEBOOK */}
       <section className="connection-card">
         <div className="connection-card-heading">
           <span className="connection-service-icon facebook"><Facebook size={19} /></span>
           <div>
             <h2>Page Facebook</h2>
-            <p>{config.metaTokenConfigured ? (config.metaPageName || 'Votre page est reliée.') : 'Reliez votre page pour gérer les messages et les publications.'}</p>
+            <p>{config.metaTokenConfigured ? (config.metaPageName || 'Votre Page Facebook est reliée.') : 'Reliez votre Page pour répondre aux clients et publier.'}</p>
           </div>
           <span className={`connection-state ${config.metaTokenConfigured ? 'connected' : 'needs-setup'}`}>
             {config.metaTokenConfigured ? 'Reliée' : 'À relier'}
@@ -444,20 +552,32 @@ export default function ApiKeysPage() {
                 {showFacebookCode ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
-            <span className="field-hint">Ce code reste privé et est enregistré de manière sécurisée.</span>
+            <span className="field-hint">🔒 Cet accès reste strictement confidentiel et sécurisé.</span>
           </div>
         </div>
 
         <details className="connection-advanced">
-          <summary>Ajouter les détails de la page (facultatif)</summary>
+          <summary>Ajouter les détails de la Page (facultatif)</summary>
           <div className="connection-fields advanced-fields">
             <div className="connection-field">
-              <label htmlFor="facebook-page-code">Code de la page</label>
-              <input id="facebook-page-code" value={facebookPageCode} onChange={event => setFacebookPageCode(event.target.value)} placeholder="Laissez vide si la page est détectée" />
+              <label htmlFor="facebook-page-code">Numéro de la Page</label>
+              <input
+                id="facebook-page-code"
+                value={facebookPageCode}
+                onChange={event => setFacebookPageCode(event.target.value)}
+                onBlur={handleSavePageDetails}
+                placeholder="Laissez vide si la Page est détectée"
+              />
             </div>
             <div className="connection-field">
-              <label htmlFor="facebook-page-name">Nom de la page</label>
-              <input id="facebook-page-name" value={facebookPageName} onChange={event => setFacebookPageName(event.target.value)} placeholder="Nom de votre page" />
+              <label htmlFor="facebook-page-name">Nom de la Page</label>
+              <input
+                id="facebook-page-name"
+                value={facebookPageName}
+                onChange={event => setFacebookPageName(event.target.value)}
+                onBlur={handleSavePageDetails}
+                placeholder="Nom de votre Page"
+              />
             </div>
           </div>
         </details>
@@ -466,13 +586,13 @@ export default function ApiKeysPage() {
           <div className={`connection-notice ${facebookTestResult.success ? 'success' : 'error'}`} role="status">
             {facebookTestResult.success ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
             <span>{facebookTestResult.message}</span>
-            {facebookTestResult.suggestedPageId && (
+            {facebookTestResult.suggestedPageId && !facebookPageCode && (
               <button className="inline-action" type="button" onClick={() => {
                 setFacebookPageCode(facebookTestResult.suggestedPageId);
                 if (facebookTestResult.suggestedPageName) setFacebookPageName(facebookTestResult.suggestedPageName);
-                setFacebookTestResult(null);
+                handleSavePageDetails();
               }}>
-                Utiliser la page détectée
+                Utiliser la Page détectée
               </button>
             )}
           </div>
@@ -482,25 +602,20 @@ export default function ApiKeysPage() {
           <button className="secondary-action" type="button" onClick={handleTestFacebook} disabled={testingFacebook || loading}>
             <Play size={15} /> {testingFacebook ? 'Vérification…' : 'Vérifier la connexion'}
           </button>
-          <span className="field-hint">{config.metaTokenConfigured ? `Code enregistré : ${config.metaTokenMasked}` : 'La page peut être détectée automatiquement.'}</span>
+          <span className="field-hint">{config.metaTokenConfigured ? `Page reliée : ${config.metaPageName || config.metaTokenMasked}` : 'Votre Page est enregistrée automatiquement dès vérification.'}</span>
         </div>
       </section>
 
+      {/* SECTION 3: GUIDES PAS À PAS */}
       <section className="setup-guides" aria-labelledby="setup-guides-title">
         <div className="setup-guides-heading">
           <h2 id="setup-guides-title">Guides pas à pas</h2>
-          <p>Retrouvez les instructions illustrées pour relier vos comptes.</p>
+          <p>Retrouvez les instructions illustrées pour relier vos comptes en toute simplicité.</p>
         </div>
-        <SetupGuide guide={FACEBOOK_GUIDE} />
         <SetupGuide guide={GEMINI_GUIDE} />
+        <SetupGuide guide={GROQ_GUIDE} />
+        <SetupGuide guide={FACEBOOK_GUIDE} />
       </section>
-
-      <footer className="connection-save-bar">
-        <span>Les clés restent masquées après leur enregistrement.</span>
-        <button className="primary-action" type="button" onClick={handleSave} disabled={saving || loading}>
-          <Save size={16} /> {saving ? 'Enregistrement…' : 'Enregistrer les réglages'}
-        </button>
-      </footer>
     </div>
   );
 }

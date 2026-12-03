@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalogue xmlns="urn:pagepilot:catalogue:v1" sourceSystem="demo-shop" syncedAt="2026-11-05T10:00:00Z">
+    <product id="BREAD-001" currency="TND">
+        <name>Pain complet</name>
+        <category>boulangerie</category>
+        <description>Pain complet au levain, fabriqué chaque matin.</description>
+        <price>3.800</price>
+        <discountedPrice>3.500</discountedPrice>
+        <stock>18</stock>
+        <url>https://shop.example.test/products/bread-001</url>
+    </product>
+    <product id="CAKE-002" currency="TND">
+        <name>Gâteau aux dattes</name>
+        <category>pâtisserie</category>
+        <description>Gâteau familial aux dattes tunisiennes.</description>
+        <price>42.000</price>
+        <stock>0</stock>
+    </product>
+</catalogue>

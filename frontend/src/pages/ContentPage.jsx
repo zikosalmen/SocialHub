@@ -61,19 +61,19 @@ export default function ContentPage() {
   };
 
   const cardStyle = {
-    background: 'rgba(15, 23, 42, 0.75)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    borderRadius: '14px',
-    padding: '24px',
+    background: 'var(--card-bg)',
+    border: '1px solid var(--card-border)',
+    borderRadius: '16px',
+    padding: 'clamp(16px, 2.5vw, 24px)',
     marginBottom: '24px',
-    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)',
+    boxShadow: 'var(--shadow-card)',
   };
 
   return (
-    <div>
+    <div style={{ width: '100%', padding: 'clamp(14px, 2.5vw, 40px)', boxSizing: 'border-box' }}>
       <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Créer une publication</h1>
-        <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
+        <h1 style={{ color: 'var(--text-primary)', fontSize: '26px', fontWeight: 800, margin: 0 }}>Créer une publication</h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px' }}>
           Préparez un message pour votre page Facebook en quelques secondes.
         </p>
       </div>
@@ -82,7 +82,7 @@ export default function ContentPage() {
       <div style={cardStyle}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
-            <label style={{ color: '#cbd5e1', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+            <label style={{ color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
               Que souhaitez-vous partager ?
             </label>
             <textarea
@@ -94,9 +94,9 @@ export default function ContentPage() {
                 width: '100%',
                 padding: '12px 16px',
                 borderRadius: '10px',
-                background: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: '#f8fafc',
+                background: 'var(--input-bg)',
+                border: '1px solid var(--input-border)',
+                color: 'var(--text-primary)',
                 fontSize: '13px',
                 resize: 'vertical',
                 outline: 'none',
@@ -107,29 +107,29 @@ export default function ContentPage() {
             />
           </div>
 
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <div>
-              <label style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
+          <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            <div style={{ flex: '1 1 160px', minWidth: 0 }}>
+              <label style={{ color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
                 Langue du Contenu
               </label>
               <ModernSelect
                 value={language}
                 onChange={setLanguage}
                 options={LANGUAGE_OPTIONS}
-                width="180px"
+                width="100%"
                 ariaLabel="Langue de la publication"
               />
             </div>
 
-            <div>
-              <label style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
+            <div style={{ flex: '1 1 150px', minWidth: 0 }}>
+              <label style={{ color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '6px' }}>
                 Nombre de versions
               </label>
               <ModernSelect
                 value={variants}
                 onChange={setVariants}
                 options={VARIANT_OPTIONS}
-                width="160px"
+                width="100%"
                 ariaLabel="Nombre de versions"
               />
             </div>
@@ -181,11 +181,11 @@ export default function ContentPage() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {results.map((v, i) => (
           <div key={v.id} style={{
-            background: 'rgba(15, 23, 42, 0.75)',
+            background: 'var(--card-bg)',
             border: '1px solid rgba(129, 140, 248, 0.25)',
             borderRadius: '14px',
-            padding: '22px',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+            padding: 'clamp(16px, 2.5vw, 22px)',
+            boxShadow: 'var(--shadow-card)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -225,12 +225,13 @@ export default function ContentPage() {
               </button>
             </div>
 
-            <p style={{
-              color: '#f8fafc',
+            <p dir="auto" style={{
+              color: 'var(--text-primary)',
               fontSize: '14px',
               lineHeight: 1.6,
               margin: 0,
               whiteSpace: 'pre-line',
+              overflowWrap: 'anywhere',
             }}>
               {v.body}
             </p>

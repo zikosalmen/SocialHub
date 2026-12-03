@@ -15,6 +15,11 @@ web/coverage/
 !.env.example
 *.pem
 *.key
+*.db
+*.db-wal
+*.db-shm
+data/
+backend/data/
 
 # IDE and operating system
 .idea/

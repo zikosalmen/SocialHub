@@ -45,7 +45,7 @@ export default function PagesPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '28px', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ color: '#f8fafc', fontSize: '24px', fontWeight: 800, margin: 0 }}>Réseaux sociaux</h1>
           <p style={{ color: '#64748b', fontSize: '13px', marginTop: '4px' }}>
@@ -92,7 +92,7 @@ export default function PagesPage() {
       )}
 
       {/* Pages Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', marginBottom: '28px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '20px', marginBottom: '28px' }}>
         {pages.map(page => (
           <div key={page.id} style={{
             background: 'rgba(15, 23, 42, 0.75)',
@@ -194,7 +194,7 @@ export default function PagesPage() {
           <div>
             <div style={{ color: '#f8fafc', fontWeight: 700, fontSize: '14px' }}>Connecter une Page Facebook</div>
             <div style={{ color: '#64748b', fontSize: '12px', marginTop: '4px' }}>
-              Reliez votre page pour gérer vos publications et vos messages depuis PagePilot.
+              Reliez votre page pour gérer vos publications et vos messages depuis SocialHub.
             </div>
           </div>
           <button
